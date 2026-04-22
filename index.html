@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monty Hall Project: Weekly Report AI Agent V1.0.0 · LOCAL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        .report-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; table-layout: fixed; }
+        .report-table th, .report-table td { border: 1px solid #cbd5e1; padding: 10px 4px; word-wrap: break-word; vertical-align: middle; }
+        .report-table th { background-color: #334155 !important; color: #ffffff; font-weight: bold; text-align: center; }
+        .col-cat { background-color: #E0F2FE !important; font-weight: bold; text-align: center; color: #000000; }
+        .ai-editable { background-color: #f8fafc; transition: all 0.2s; cursor: text; outline: none; }
+        .ai-editable:hover { background-color: #eff6ff; }
+        .ai-editable:focus { background-color: #ffffff; box-shadow: inset 0 0 0 2px #93c5fd; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        @media print {
+            @page { size: A4 portrait; margin: 10mm; }
+            body { background-color: #ffffff; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-family: 'Malgun Gothic', sans-serif; font-size: 10pt; line-height: 2.0; }
+            #section-header, #section-settings, #exportBtnGroup, #promptModal, #planModal, #emailModal, #claudeGuideModal { display: none !important; }
+            .max-w-6xl { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+            #exportContainer { display: block !important; border: none; box-shadow: none; padding: 0; margin: 0; width: 100%; }
+            .print-header { display: flex !important; }
+            h1 { font-size: 18pt !important; line-height: 2.0 !important; margin-bottom: 3px !important; }
+            h2 { font-size: 16pt !important; line-height: 2.0 !important; margin-top: 14px !important; margin-bottom: 5px !important; }
+            h3 { font-size: 14pt !important; line-height: 2.0 !important; margin-top: 10px !important; margin-bottom: 4px !important; }
+            p, li, span, td, th, div { font-size: 10pt; line-height: 2.0; }
+            .report-table { font-size: 10pt; line-height: 2.0; }
+            .report-table th { font-size: 10pt !important; line-height: 2.0 !important; padding: 5px 4px !important; }
+            .report-table td { font-size: 10pt !important; line-height: 2.0 !important; padding: 5px 4px !important; }
+            #execSummaryBox { font-size: 12pt !important; line-height: 2.0 !important; }
+            .ai-editable { background-color: #ffffff !important; box-shadow: none !important; cursor: default; font-size: 12pt !important; line-height: 2.0 !important; }
+            #calendarContainer * { font-size: 10pt !important; line-height: 2.0 !important; }
+            tr { page-break-inside: avoid; }
+            .no-print { display: none !important; }
+            .print-header-right { display: none !important; }
+        }
+
+        /* ============================================================
+           📱 Mobile Responsive Patch — v6.0.0
+           적용: 768px 이하 모바일 / 390px 이하 소형
+           PC(769px+)는 기존과 완전 동일 — 변화 없음
+           ============================================================ */
+        button, a { -webkit-tap-highlight-color: transparent; }
+
+        @media (max-width: 768px) {
+
+            body { padding: 10px !important; }
+            .max-w-6xl { padding-left: 0 !important; padding-right: 0 !important; }
+
+            /* ── 헤더 세로 정렬 ── */
+            #section-header {
+                padding: 14px !important;
+                flex-direction: column !important;
+                gap: 10px !important;
+            }
+            #section-header h1 { font-size: 17px !important; }
+            #section-header svg { width: 32px !important; height: 32px !important; }
+
+            /* ── 설정 패널 상단 버튼 줄바꿈 ── */
+            #section-settings .bg-slate-800 > div { flex-wrap: wrap !important; gap: 6px !important; }
+
+            /* ── 설정 2열 → 1열 ── */
+            #section-settings .grid.grid-cols-2.divide-x { grid-template-columns: 1fr !important; }
+            #section-settings .grid.grid-cols-2.divide-x > div + div {
+                border-top: 1px solid #e2e8f0 !important;
+                border-left: none !important;
+            }
+
+            /* ── 내보내기 버튼 2×2 그리드 ── */
+            #exportBtnGroup { flex-direction: column !important; align-items: stretch !important; gap: 8px !important; }
+            #exportBtnGroup > div.flex {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr !important;
+                gap: 8px !important;
+            }
+            #exportBtnGroup button {
+                font-size: 11px !important;
+                padding: 10px 6px !important;
+                white-space: normal !important;
+                text-align: center !important;
+                line-height: 1.3 !important;
+            }
+            #lastSavedInfo { text-align: center !important; }
+
+            /* ── 보고서 영역 ── */
+            #exportContainer { padding: 14px !important; }
+            #mainReportTitle { font-size: 17px !important; }
+
+            /* ── 실적 테이블: 가로 스크롤 + 카테고리 열 고정 ── */
+            .report-table {
+                display: block !important;
+                overflow-x: auto !important;
+                -webkit-overflow-scrolling: touch !important;
+                white-space: nowrap !important;
+                font-size: 10px !important;
+            }
+            .report-table th, .report-table td {
+                padding: 5px 3px !important;
+                font-size: 10px !important;
+                white-space: normal !important;
+                min-width: 62px !important;
+            }
+            .report-table td.col-cat {
+                position: sticky !important;
+                left: 0 !important;
+                z-index: 2 !important;
+                min-width: 68px !important;
+                background-color: #E0F2FE !important;
+            }
+            .report-table th.col-cat {
+                position: sticky !important;
+                left: 0 !important;
+                z-index: 3 !important;
+            }
+
+            /* ── 누계 테이블 ── */
+            #monthlySummaryContainer table {
+                display: block !important;
+                overflow-x: auto !important;
+                -webkit-overflow-scrolling: touch !important;
+            }
+
+            /* ── 달력 가로 스크롤 ── */
+            #calendarContainer { overflow-x: auto !important; -webkit-overflow-scrolling: touch !important; }
+            #calendarContainer > div > table { min-width: 500px !important; }
+            #calLegend { gap: 5px !important; }
+            #calLegend span { font-size: 10px !important; padding: 2px 6px !important; }
+
+            /* ── 트렌드 차트 ── */
+            #trendChartWrap canvas { max-height: 180px !important; }
+
+            /* ── Executive Summary ── */
+            #execSummaryBox { font-size: 13px !important; padding: 12px !important; }
+
+            /* ── 에러 로그 ── */
+            #errorLogText { max-height: 44px !important; height: auto !important; }
+
+            /* ── 드롭존 ── */
+            #dropZone { padding: 14px 10px !important; }
+            #fileStatus { grid-template-columns: 1fr 1fr !important; }
+
+            /* ── 모달 전체화면화 ── */
+            #claudeGuideModal > div,
+            #emailModal > div,
+            #planModal > div,
+            #promptModal > div {
+                width: 96vw !important;
+                max-width: 96vw !important;
+                max-height: 90vh !important;
+                border-radius: 14px !important;
+            }
+
+            /* 프롬프트 모달 그리드 */
+            #promptModal .grid.grid-cols-2 { grid-template-columns: 1fr !important; }
+            #promptModal .grid.grid-cols-5 { grid-template-columns: 1fr 1fr !important; }
+
+            /* 이메일 모달 그리드 */
+            #emailModal .grid.grid-cols-2 { grid-template-columns: 1fr !important; }
+
+            /* Claude 가이드 3열 → 1열 */
+            #claudeGuideModal .grid.grid-cols-3 { grid-template-columns: 1fr !important; }
+
+            /* 경영계획 paste 세로 정렬 */
+            #planModal .flex.gap-2 { flex-direction: column !important; }
+
+            /* 모달 하단 버튼 줄바꿈 */
+            #claudeGuideModal .p-4.flex,
+            #emailModal .p-4.flex,
+            #planModal .p-4.flex,
+            #promptModal .p-4.flex { flex-wrap: wrap !important; gap: 8px !important; }
+            #claudeGuideModal .p-4.flex > a,
+            #claudeGuideModal .flex.gap-2 > button { flex: 1 1 auto !important; justify-content: center !important; }
+
+            /* 섹션 제목 */
+            h2.text-lg.font-extrabold { font-size: 14px !important; }
+        }
+
+        /* ── 소형 기기 390px 이하 ── */
+        @media (max-width: 390px) {
+            body { padding: 6px !important; }
+            #exportBtnGroup > div.flex { grid-template-columns: 1fr !important; }
+            #promptModal .grid.grid-cols-5 { grid-template-columns: 1fr !important; }
+            .report-table th, .report-table td { font-size: 9px !important; padding: 4px 2px !important; }
+            #mainReportTitle { font-size: 15px !important; }
+        }
+
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen p-8 text-slate-800">
+
+<script>
+    document.title = "Monty Hall Project: Weekly Report AI Agent";
+
+    window.addEventListener('dragover', (e) => e.preventDefault(), false);
+    window.addEventListener('drop', (e) => e.preventDefault(), false);
+
+    window.onerror = function(msg, url, line, col, error) { showDebugConsole(`[시스템 오류] ${msg} (줄: ${line})`); };
+    window.addEventListener('unhandledrejection', function(event) { showDebugConsole(`[API/비동기 오류] ${event.reason}`); });
+
+    function showDebugConsole(errStr) {
+        const logBox = document.getElementById('errorLogText');
+        if(logBox) {
+            if (errStr.startsWith('✅')) return; // ✅ [v1.0] 성공메시지 에러캐쳐 제외
+            if (logBox.innerText.includes('✅ 시스템 정상 대기 중')) {
+                logBox.innerText = '';
+                logBox.classList.replace('text-green-400', 'text-red-400');
+            }
+            logBox.innerText += (logBox.innerText ? '\n' : '') + '❌ ' + errStr;
+        } else { alert("에러 발생:\n" + errStr); }
+    }
+
+    function copyErrorLog() {
+        const text = document.getElementById('errorLogText').innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.getElementById('copyLogBtn');
+            btn.innerText = "✅ 복사 완료!";
+            setTimeout(() => { btn.innerText = "📋 에러 로그 복사"; }, 2000);
+        });
+    }
+
+    const delay = (ms) => new Promise(res => setTimeout(res, ms));
+</script>
+
+<!-- Claude.ai 긴급 프롬프트 안내 모달 -->
+<div id="claudeGuideModal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden flex items-center justify-center">
+    <div class="bg-white rounded-2xl shadow-2xl w-[620px] flex flex-col overflow-hidden border border-slate-300">
+        <div class="bg-gradient-to-r from-indigo-700 to-purple-700 text-white px-6 py-4 flex justify-between items-center shrink-0">
+            <div>
+                <h2 class="text-lg font-bold flex items-center gap-2">🤖 Claude.ai 긴급 AI 분석 가이드</h2>
+                <p class="text-xs text-indigo-200 mt-0.5">API 연동 불가 시 → claude.ai에서 직접 리뷰 생성</p>
+            </div>
+            <button onclick="document.getElementById('claudeGuideModal').classList.add('hidden')" class="text-white/60 hover:text-white transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div class="p-6 space-y-4 bg-slate-50">
+            <div class="grid grid-cols-3 gap-3">
+                <div class="bg-white rounded-xl border border-indigo-200 p-3 text-center shadow-sm">
+                    <div class="text-2xl mb-1">📋</div>
+                    <div class="text-xs font-bold text-indigo-700 mb-1">STEP 1</div>
+                    <div class="text-[11px] text-slate-600">프롬프트가<br>클립보드에 복사됨</div>
+                </div>
+                <div class="bg-white rounded-xl border border-purple-200 p-3 text-center shadow-sm">
+                    <div class="text-2xl mb-1">🌐</div>
+                    <div class="text-xs font-bold text-purple-700 mb-1">STEP 2</div>
+                    <div class="text-[11px] text-slate-600">claude.ai 새 탭에서<br>Ctrl+V 붙여넣기</div>
+                </div>
+                <div class="bg-white rounded-xl border border-emerald-200 p-3 text-center shadow-sm">
+                    <div class="text-2xl mb-1">✍️</div>
+                    <div class="text-xs font-bold text-emerald-700 mb-1">STEP 3</div>
+                    <div class="text-[11px] text-slate-600">Claude 답변을<br>보고서 셀에 붙여넣기</div>
+                </div>
+            </div>
+            <div id="clipboardSuccessMsg" class="bg-emerald-50 border border-emerald-300 rounded-lg px-4 py-2.5 flex items-center gap-2">
+                <span class="text-emerald-600 font-bold text-sm">✅ 프롬프트가 클립보드에 복사되었습니다!</span>
+            </div>
+            <div id="clipboardFallback" class="hidden">
+                <p class="text-xs text-amber-700 font-bold mb-1">⚠️ 클립보드 자동복사 실패 — 아래 텍스트를 직접 복사해주세요 (Ctrl+A → Ctrl+C)</p>
+                <textarea id="claudePromptTextarea" rows="5" class="w-full border border-amber-300 rounded-lg p-2 text-[10px] font-mono bg-white resize-none outline-none" readonly></textarea>
+            </div>
+            <div>
+                <div class="flex justify-between items-center mb-1">
+                    <label class="text-sm font-bold text-slate-700">📥 Claude 답변 붙여넣기 (JSON)</label>
+                    <span class="text-[10px] text-slate-400">Claude가 출력한 JSON 전체를 붙여넣으세요</span>
+                </div>
+                <textarea id="claudeAnswerInput" rows="5" class="w-full border border-slate-300 rounded-lg p-3 text-[11px] font-mono bg-white outline-none focus:border-indigo-500 resize-none shadow-inner" placeholder='{"executive_summary": "...", "reviews": [...], "plans": [...]}'></textarea>
+            </div>
+        </div>
+        <div class="bg-white border-t border-slate-200 p-4 flex justify-between items-center shrink-0">
+            <a href="https://claude.ai" target="_blank" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-lg font-bold text-sm transition-colors shadow flex items-center gap-2">
+                🌐 claude.ai 열기
+            </a>
+            <div class="flex gap-2">
+                <button onclick="reCopyPrompt()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg font-bold text-sm transition-colors">📋 프롬프트 재복사</button>
+                <button onclick="applyClaudeAnswer()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg font-bold text-sm transition-colors shadow-md">✅ 보고서에 적용</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="emailModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center">
+    <div class="bg-white rounded-2xl shadow-2xl w-[700px] flex flex-col overflow-hidden border border-slate-300">
+        <div class="bg-slate-800 text-white px-6 py-4 flex justify-between items-center shrink-0">
+            <h2 class="text-lg font-bold flex items-center gap-2">📧 이메일 발송 관리 (Outlook 연동)</h2>
+            <button onclick="document.getElementById('emailModal').classList.add('hidden')" class="text-slate-400 hover:text-white transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div class="p-6 bg-slate-50 space-y-4">
+            <p class="text-xs text-slate-500">아웃룩 연동 시 자동으로 채워질 정보를 관리합니다. 메일 본문에는 <b>서식(폰트, 크기)이 완벽하게 유지되도록 클립보드 자동 복사 기능을 지원합니다.</b></p>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="text-sm font-bold text-slate-700 block mb-1">받는 사람 (To)</label>
+                    <input type="text" id="mh_email_to" class="w-full border border-slate-300 rounded p-2 text-sm outline-none focus:border-indigo-500" placeholder="예: boss@sk.com; team@sk.com">
+                </div>
+                <div>
+                    <label class="text-sm font-bold text-slate-700 block mb-1">참조 (CC)</label>
+                    <input type="text" id="mh_email_cc" class="w-full border border-slate-300 rounded p-2 text-sm outline-none focus:border-indigo-500" placeholder="예: pd@sk.com">
+                </div>
+            </div>
+            <div>
+                <label class="text-sm font-bold text-slate-700 block mb-1">메일 제목 (Subject)</label>
+                <input type="text" id="mh_email_subject" class="w-full border border-slate-300 rounded p-2 text-sm outline-none focus:border-indigo-500" placeholder="예: [문화서비스팀] Weekly Report...">
+            </div>
+            <div>
+                <div class="flex justify-between items-end mb-1">
+                    <label class="text-sm font-bold text-slate-700 block">메일 본문 (HTML/서식 지원)</label>
+                    <span class="text-[10px] text-indigo-500 font-bold bg-indigo-50 px-2 py-0.5 rounded">아웃룩 서명 복사/붙여넣기 가능</span>
+                </div>
+                <div id="mh_email_body" contenteditable="true" class="w-full border border-slate-300 rounded p-3 text-sm outline-none focus:border-indigo-500 overflow-y-auto h-48 bg-white shadow-inner"></div>
+            </div>
+        </div>
+        <div class="bg-white border-t border-slate-200 p-4 flex justify-end shrink-0 gap-2">
+            <button onclick="document.getElementById('emailModal').classList.add('hidden')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg font-bold text-sm transition-colors">닫기</button>
+            <button onclick="saveEmailSettings()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg font-bold text-sm transition-colors shadow-md">저장</button>
+        </div>
+    </div>
+</div>
+
+<div id="planModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center">
+    <div class="bg-white rounded-2xl shadow-2xl w-[950px] max-h-[90vh] flex flex-col overflow-hidden border border-slate-300">
+        <div class="bg-slate-800 text-white px-6 py-4 flex justify-between items-center shrink-0">
+            <h2 class="text-lg font-bold flex items-center gap-2">📊 연간 경영계획 관리 (목표 %)</h2>
+            <button onclick="document.getElementById('planModal').classList.add('hidden')" class="text-slate-400 hover:text-white transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div class="p-6 overflow-y-auto bg-slate-50 flex-1">
+            <div class="mb-5 bg-indigo-50 p-4 rounded-xl border border-indigo-200 shadow-sm">
+                <div class="flex justify-between items-center mb-2">
+                    <label class="text-sm font-bold text-indigo-800 flex items-center gap-1">📋 엑셀/노션 데이터 자동 입력기</label>
+                    <span class="text-[10px] bg-indigo-200 text-indigo-700 px-2 py-0.5 rounded">구분~연계까지 전체 드래그 복사 권장</span>
+                </div>
+                <div class="flex gap-2">
+                    <textarea id="pasteArea" rows="2" class="w-full border border-indigo-300 rounded-lg p-2 text-xs outline-none focus:border-indigo-500 shadow-inner" placeholder="엑셀 표를 [Ctrl+C] 하신 뒤, 이곳에 [Ctrl+V] 해주세요..."></textarea>
+                    <button onclick="parsePastedPlan()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 rounded-lg transition-colors whitespace-nowrap shadow-md">자동 입력</button>
+                </div>
+            </div>
+            <div class="overflow-x-auto rounded-lg border border-slate-300 shadow-sm">
+                <table class="w-full text-center text-xs bg-white border-collapse">
+                    <thead class="bg-slate-100">
+                        <tr>
+                            <th class="border border-slate-300 p-2 text-slate-700">구분</th>
+                            <th class="border border-slate-300 p-2 text-slate-700">1월</th><th class="border border-slate-300 p-2 text-slate-700">2월</th>
+                            <th class="border border-slate-300 p-2 text-slate-700">3월</th><th class="border border-slate-300 p-2 text-slate-700">4월</th>
+                            <th class="border border-slate-300 p-2 text-slate-700">5월</th><th class="border border-slate-300 p-2 text-slate-700">6월</th>
+                            <th class="border border-slate-300 p-2 text-slate-700">7월</th><th class="border border-slate-300 p-2 text-slate-700">8월</th>
+                            <th class="border border-slate-300 p-2 text-slate-700">9월</th><th class="border border-slate-300 p-2 text-slate-700">10월</th>
+                            <th class="border border-slate-300 p-2 text-slate-700">11월</th><th class="border border-slate-300 p-2 text-slate-700">12월</th>
+                            <th class="border border-slate-300 p-2 text-slate-700 bg-amber-50">연계</th>
+                        </tr>
+                    </thead>
+                    <tbody id="planModalTbody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="bg-white border-t border-slate-200 p-4 flex justify-end shrink-0 gap-2">
+            <button onclick="document.getElementById('planModal').classList.add('hidden')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg font-bold text-sm transition-colors">닫기 (저장 안함)</button>
+            <button onclick="saveAnnualPlan()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg font-bold text-sm transition-colors shadow-md">저장 및 보고서 반영</button>
+        </div>
+    </div>
+</div>
+
+<div id="promptModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center">
+    <div class="bg-white rounded-2xl shadow-2xl w-[1000px] max-h-[90vh] flex flex-col overflow-hidden border border-slate-300">
+        <div class="bg-slate-800 text-white px-6 py-4 flex justify-between items-center shrink-0">
+            <h2 class="text-lg font-bold flex items-center gap-2">🛠️ AI 프롬프트 설정 <span class="text-xs font-normal text-slate-300 ml-2">(모든 항목은 영구 저장됩니다)</span></h2>
+            <button onclick="document.getElementById('promptModal').classList.add('hidden')" class="text-slate-400 hover:text-white transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div class="p-6 overflow-y-auto bg-slate-50 space-y-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-orange-500">
+                <div class="flex justify-between items-end mb-2">
+                    <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">💡 [Executive Summary] 3줄 요약 프롬프트</h3>
+                    <button onclick="resetExecPrompt()" class="text-[11px] bg-slate-200 hover:bg-slate-300 text-slate-700 px-2 py-1 rounded transition-colors shadow-sm">🔄 기본값 복구</button>
+                </div>
+                <textarea id="sys_exec_prompt" class="w-full border border-slate-300 rounded p-3 text-[11px] text-slate-700 h-28 font-mono outline-none focus:border-orange-500 resize-y"></textarea>
+            </div>
+            <div class="bg-slate-100 p-5 rounded-xl shadow-inner border border-slate-300">
+                <div class="flex justify-between items-end mb-2">
+                    <h3 class="text-sm font-bold text-slate-700 flex items-center gap-2">🛡️ [1-3] 주간 리뷰 3줄 구성 프롬프트</h3>
+                    <button onclick="resetSystemPrompt()" class="text-[11px] bg-slate-300 hover:bg-slate-400 text-slate-700 px-2 py-1 rounded transition-colors shadow-sm">🔄 기본값 복구</button>
+                </div>
+                <textarea id="sys_review_prompt" class="w-full border border-slate-300 rounded p-3 text-[11px] text-slate-700 h-36 font-mono outline-none focus:border-blue-500 resize-y"></textarea>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-blue-500">
+                <div class="flex justify-between items-center mb-1"><h3 class="text-sm font-bold text-slate-800">🧠 [1-3-2] 상품 리뷰 뉘앙스 프롬프트</h3><button onclick="resetRules()" class="text-[11px] bg-slate-200 hover:bg-slate-300 text-slate-700 px-2 py-1 rounded transition-colors shadow-sm">🔄 기본값 복구</button></div>
+                <div class="grid grid-cols-2 gap-4 mb-4 mt-3">
+                    <div><label class="text-[11px] font-bold text-blue-600 mb-1 block">A. 취급고 100%↑ & 이익 100%↑</label><input type="text" id="rule_all_good" class="w-full border border-slate-300 rounded px-3 py-2 text-xs focus:border-blue-500 outline-none"></div>
+                    <div><label class="text-[11px] font-bold text-emerald-600 mb-1 block">B. 취급고 100%↓ & 이익 100%↑</label><input type="text" id="rule_profit_good" class="w-full border border-slate-300 rounded px-3 py-2 text-xs focus:border-blue-500 outline-none"></div>
+                    <div><label class="text-[11px] font-bold text-amber-600 mb-1 block">C. 취급고 100%↑ & 이익 100%↓</label><input type="text" id="rule_rev_good" class="w-full border border-slate-300 rounded px-3 py-2 text-xs focus:border-blue-500 outline-none"></div>
+                    <div><label class="text-[11px] font-bold text-red-600 mb-1 block">D. 취급고 100%↓ & 이익 100%↓</label><input type="text" id="rule_all_bad" class="w-full border border-slate-300 rounded px-3 py-2 text-xs focus:border-blue-500 outline-none"></div>
+                </div>
+                <div class="bg-slate-50 p-3 rounded border border-slate-200">
+                    <label class="text-[11px] font-bold text-slate-700 mb-1 flex items-center gap-1">E. 단발성 운영 (가중분 30분 이하일 경우 우선 적용)</label>
+                    <input type="text" id="rule_under_30" class="w-full border border-slate-300 rounded px-3 py-2 text-xs focus:border-blue-500 outline-none">
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-blue-500">
+                <div class="flex justify-between items-center mb-1"><h3 class="text-sm font-bold text-slate-800">✍️ [1-3-3] 향후 계획 뉘앙스 프롬프트</h3><button onclick="resetCmt()" class="text-[11px] bg-slate-200 hover:bg-slate-300 text-slate-700 px-2 py-1 rounded transition-colors shadow-sm">🔄 기본값 복구</button></div>
+                <div class="grid grid-cols-5 gap-3 mt-3">
+                    <div class="flex flex-col gap-1"><label class="text-[11px] font-bold text-slate-600">여행</label><input type="text" id="cmt_travel" class="border border-slate-300 rounded p-2 text-xs outline-none focus:border-blue-500"></div>
+                    <div class="flex flex-col gap-1"><label class="text-[11px] font-bold text-slate-600">보험</label><input type="text" id="cmt_insure" class="border border-slate-300 rounded p-2 text-xs outline-none focus:border-blue-500"></div>
+                    <div class="flex flex-col gap-1"><label class="text-[11px] font-bold text-slate-600">렌탈</label><input type="text" id="cmt_rental" class="border border-slate-300 rounded p-2 text-xs outline-none focus:border-blue-500"></div>
+                    <div class="flex flex-col gap-1"><label class="text-[11px] font-bold text-slate-600">무형(기획형)</label><input type="text" id="cmt_intangible" class="border border-slate-300 rounded p-2 text-xs outline-none focus:border-blue-500"></div>
+                    <div class="flex flex-col gap-1"><label class="text-[11px] font-bold text-slate-600">렌터카</label><input type="text" id="cmt_rentcar" class="border border-slate-300 rounded p-2 text-xs outline-none focus:border-blue-500"></div>
+                </div>
+            </div>
+
+        </div>
+        <div class="bg-white border-t border-slate-200 p-4 flex justify-end shrink-0">
+            <button onclick="document.getElementById('promptModal').classList.add('hidden')" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-bold text-sm transition-colors shadow-md">설정 완료 및 닫기</button>
+        </div>
+    </div>
+</div>
+
+<div class="max-w-6xl mx-auto space-y-6">
+    <header id="section-header" class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-start gap-4">
+        <div class="flex-shrink-0 mt-1">
+            <svg class="w-12 h-12 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 10v4m4-4v4m4-4v4"></path></svg>
+        </div>
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">🚪 몬티홀(Monty Hall) 프로젝트</h1>
+            <p class="text-sm text-indigo-600 font-bold mt-1">#1 Weekly Report AI Agent (V1.0.0 · LOCAL)</p>
+            <p class="text-xs text-slate-500 mt-2 italic">* 인간의 심리적 관성을 깨고, 오직 데이터와 확률 기반의 AI로 최적의 의사결정을 이끌어냅니다.</p>
+        </div>
+    </header>
+
+    <section id="section-settings" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-slate-800 px-6 py-3 flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">⚙️ 시스템 설정 및 데이터 입력</h2>
+            <div class="flex items-center gap-2">
+                <button onclick="document.getElementById('promptModal').classList.remove('hidden')" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold py-1.5 px-3 rounded-md transition-colors flex items-center gap-1.5">🛠️ AI 프롬프트</button>
+                <button onclick="renderPlanModal()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold py-1.5 px-3 rounded-md transition-colors flex items-center gap-1.5">📊 경영계획</button>
+                <button onclick="document.getElementById('emailModal').classList.remove('hidden')" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold py-1.5 px-3 rounded-md transition-colors flex items-center gap-1.5">📧 이메일</button>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 divide-x divide-slate-100">
+            <div class="p-5 space-y-3">
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">STEP 1</span>
+                    <span class="text-sm font-bold text-slate-700">CSV 데이터 업로드</span>
+                </div>
+                <div id="dropZone" class="border-2 border-dashed border-blue-300 bg-blue-50/60 rounded-xl p-5 text-center cursor-pointer" style="transition: all 0.15s ease;">
+                    <div class="text-blue-600 font-bold mb-1 flex items-center justify-center gap-2 text-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                        4개 CSV 파일을 드래그하거나 클릭해서 선택
+                    </div>
+                    <p class="text-xs text-slate-500">방송결과(당월누계) · TimeBlock(금주) · 촬영요청현황(금주/차주 2개)</p>
+                    <input type="file" id="fileInputBulk" multiple accept=".csv" class="hidden">
+                    <div id="fileStatus" class="mt-3 grid grid-cols-2 gap-1 text-xs font-bold text-slate-400 hidden">
+                        <span id="stPerf" class="bg-white rounded px-2 py-1 border border-slate-200">❌ 방송결과(당월)</span>
+                        <span id="stSched" class="bg-white rounded px-2 py-1 border border-slate-200">❌ TimeBlock(금주)</span>
+                        <span id="stShoot" class="bg-white rounded px-2 py-1 border border-slate-200">❌ 촬영요청(W)</span>
+                        <span id="stMeet" class="bg-white rounded px-2 py-1 border border-slate-200">❌ 촬영요청(W-1)</span>
+                    </div>
+                </div>
+                <div class="bg-slate-900 rounded-lg p-3 border border-slate-700">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="text-slate-400 text-[10px] font-bold tracking-wider">💻 Error Catcher</span>
+                        <button id="copyLogBtn" onclick="copyErrorLog()" class="text-[10px] bg-slate-700 hover:bg-slate-600 text-white px-2 py-0.5 rounded transition-colors">📋 로그 복사</button>
+                    </div>
+                    <pre id="errorLogText" class="text-green-400 text-[11px] font-mono whitespace-pre-wrap break-all h-10 overflow-y-auto">✅ 시스템 정상 대기 중...</pre>
+                </div>
+            </div>
+            <div class="p-5 space-y-3">
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="bg-purple-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">STEP 2</span>
+                    <span class="text-sm font-bold text-slate-700">AI 엔진 선택 및 분석 실행</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="flex items-center gap-3 bg-slate-50 border-2 border-slate-200 rounded-xl p-3 cursor-pointer has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 transition-all">
+                        <input type="radio" name="ai_engine" id="engine_claude" value="claude" class="accent-indigo-600">
+                        <div><div class="text-sm font-bold text-indigo-700">Claude</div><div class="text-[10px] text-slate-500">Anthropic</div></div>
+                    </label>
+                    <label class="flex items-center gap-3 bg-slate-50 border-2 border-slate-200 rounded-xl p-3 cursor-pointer has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50 transition-all">
+                        <input type="radio" name="ai_engine" id="engine_gemini" value="gemini" class="accent-blue-500">
+                        <div><div class="text-sm font-bold text-blue-600">Gemini</div><div class="text-[10px] text-slate-500">Google</div></div>
+                    </label>
+                </div>
+                <div id="claude_key_wrap" class="hidden">
+                    <label class="text-xs font-semibold text-slate-600 block mb-1">Claude API Key</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="mh_api_key_claude" class="flex-1 border border-indigo-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-indigo-500 bg-white font-mono" placeholder="sk-ant-api03-...">
+                        <a href="https://console.anthropic.com/settings/keys" target="_blank" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 px-3 rounded-lg transition-colors whitespace-nowrap">발급</a>
+                    </div>
+                </div>
+                <div id="gemini_key_wrap" class="hidden">
+                    <label class="text-xs font-semibold text-slate-600 block mb-1">Gemini API Key</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="mh_api_key_gemini" class="flex-1 border border-blue-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-blue-500 bg-white font-mono" placeholder="AIza...">
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2 px-3 rounded-lg transition-colors whitespace-nowrap">발급</a>
+                    </div>
+                </div>
+                <span id="engine_none_msg" class="text-xs text-slate-400 italic hidden">↑ AI 엔진을 먼저 선택해주세요</span>
+                <div id="btnGroup" class="flex flex-col gap-2 pt-1">
+                    <button id="mockAnalyzeBtn" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300 px-4 py-2.5 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2">⚡ JS 파싱만 (AI 없이)</button>
+                    <button id="masterAnalyzeBtn" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition-all shadow-md hidden flex items-center justify-center gap-2">🚀 AI 분석 시작</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div id="exportBtnGroup" class="flex justify-end items-start hidden">
+        <div class="flex gap-3 flex-wrap items-start">
+            <div class="flex flex-col items-center gap-1">
+                <button id="publishBtn" class="bg-violet-600 hover:bg-violet-700 text-white px-5 py-2 rounded-lg text-sm font-bold transition-colors shadow-md flex items-center gap-2 whitespace-nowrap">🌐 저장(발행)</button>
+                <div id="lastSavedInfo" class="text-[10px] text-slate-400 font-medium text-center w-full"></div>
+            </div>
+            <button id="printReportBtn" class="bg-slate-600 hover:bg-slate-700 text-white px-5 py-2 rounded-lg text-sm font-bold transition-colors shadow-md flex items-center gap-2 whitespace-nowrap">🖨️ 보고서 인쇄</button>
+            <button id="exportExcelBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-lg text-sm font-bold transition-colors shadow-md flex items-center gap-2 whitespace-nowrap">📥 엑셀 다운로드</button>
+            <button id="sendEmailBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-lg text-sm font-bold transition-colors shadow-md flex items-center gap-2 whitespace-nowrap">✉️ 이메일 전송 (Outlook)</button>
+        </div>
+    </div>
+
+    <section id="exportContainer" class="bg-white p-8 rounded-xl shadow-sm border border-slate-200">
+        <div class="hidden print-header justify-between items-end border-b-2 border-slate-800 pb-2 mb-4">
+            <span class="font-bold text-slate-800 text-sm">Monty Hall Project: Weekly Report AI Agent</span>
+            <span class="print-header-right font-bold text-slate-500 text-xs">by. Monty Hall Project</span>
+        </div>
+        <div class="mb-6 border-b-2 border-slate-800 pb-3">
+            <h1 id="mainReportTitle" class="text-2xl font-extrabold text-slate-900 tracking-tight">Weekly Report YY.MM.DD일주</h1>
+            <p class="font-bold mt-1" style="font-size:12pt;color:#334155;">(커머스사업본부 문화서비스팀)</p>
+        </div>
+        <div class="mb-8">
+            <h3 class="text-lg font-bold mb-2 inline-block px-3 py-1.5 rounded" style="background-color: #334155; color: #ffffff;">💡 [Weekly Executive Summary]</h3>
+            <span style="background:#8B5CF6;color:#fff;font-size:9px;font-weight:bold;padding:1px 6px;border-radius:999px;margin-left:6px;vertical-align:middle;">AI</span>
+            <span class="no-print text-xs font-normal text-slate-400 ml-2">※ 클릭하여 내용 수정 가능</span>
+            <div id="execSummaryBox" contenteditable="true" class="ai-editable p-5 border border-slate-300 text-base text-slate-800 leading-relaxed whitespace-pre-wrap min-h-[100px] rounded-lg font-bold" style="background-color: #FEF9C3; color: #000000;">CSV 업로드 후 데이터가 채워지고, AI 분석 시작 후 Executive Summary가 자동 생성됩니다.</div>
+        </div>
+
+        <!-- ✅ [v1.0] Top3 뱃지 -->
+        <div id="top3Container" class="mb-6 hidden">
+            <h3 class="text-sm font-bold mb-2 flex items-center gap-2" style="color:#334155;">
+                🏆 전주 Top 3 상품
+                <span class="no-print text-xs font-normal text-slate-400">(분/익 100%↑ · 가중분 30분↑ 기준)</span>
+            </h3>
+            <div id="top3List" class="flex gap-3 flex-wrap"></div>
+        </div>
+        <h2 id="titleLastWeek" class="text-lg font-extrabold text-blue-900 mb-3 pb-1 border-b-2 border-slate-800">📈 1. 실적 리뷰</h2>
+
+        <div id="trendChartWrap" class="mb-4">
+            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:16px 20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <h4 style="font-size:13px; font-weight:bold; color:#334155; margin:0;">
+                        📉 최근 4주 팀 전체 트렌드
+                        <span style="font-size:10px; font-weight:normal; color:#94A3B8; margin-left:6px;">편성비중(막대) · 분/취(흑색 실선, 우축1) · 분/익(녹색 실선, 우축2)</span>
+                        <span style="background:#3B82F6;color:#fff;font-size:9px;font-weight:bold;padding:1px 6px;border-radius:999px;margin-left:6px;vertical-align:middle;">CSV</span>
+                    </h4>
+                    <span class="no-print" style="font-size:10px; color:#94A3B8;">단위: 편성비중 %, 분/취·분/익 만원</span>
+                </div>
+                <div id="trendChartPlaceholder" style="height:120px;display:flex;align-items:center;justify-content:center;color:#CBD5E1;font-size:13px;border:1px dashed #E2E8F0;border-radius:6px;">방송결과 CSV 업로드 후 자동 표시</div>
+                <canvas id="trendChart" height="90" style="display:none;"></canvas>
+            </div>
+        </div>
+
+        <div style="background:#F0FDF4; border-left:4px solid #22C55E; padding:6px 12px; border-radius:4px; margin-top:16px; margin-bottom:8px;">
+          <h3 id="titleWeeklySummary" style="font-size:14px; font-weight:bold; color:#15803D; margin:0;">
+            📊 1-1. 전주 실적 요약 (최근 1주)
+            <span style="background:#22C55E; color:#fff; font-size:10px; font-weight:bold; padding:1px 7px; border-radius:999px; margin-left:8px; vertical-align:middle;">전주</span>
+            <span style="background:#3B82F6;color:#fff;font-size:9px;font-weight:bold;padding:1px 6px;border-radius:999px;margin-left:4px;vertical-align:middle;">CSV</span>
+          </h3>
+        </div>
+        <table class="report-table mb-6" id="tableSummaryWeekly">
+            <colgroup><col style="width: 100px;"><col style="width: 75px;"><col style="width: 50px;"><col><col><col><col></colgroup>
+            <thead>
+                <tr>
+                    <th class="col-cat">MD분류명</th>
+                    <th>편성비중<br><span class="no-print text-[10px] font-normal text-slate-300">(계획비)</span></th>
+                    <th>PGM</th><th>분/취 (원)</th><th>분/익 (원)</th><th>예상취급액 (원)</th><th>한계이익 (원)</th>
+                </tr>
+            </thead>
+            <tbody id="tbodySummaryWeekly">
+                <tr><td colspan="7" class="text-center text-slate-400 p-4">방송결과 CSV 업로드 후 자동 표시</td></tr>
+            </tbody>
+        </table>
+
+        <div id="monthlySummaryContainer">
+            <div id="monthlySkeleton" style="margin:12px 0;">
+                <div style="background:#F8FAFC;border-left:4px solid #94A3B8;border:1px solid #E2E8F0;border-radius:6px;padding:8px 12px;margin-bottom:6px;">
+                    <span style="font-size:13px;font-weight:bold;color:#94A3B8;">📊 1-2. 당월/전월 누계 실적</span>
+                </div>
+                <table class="report-table" style="opacity:0.4;">
+                    <colgroup><col style="width:100px;"><col style="width:75px;"><col style="width:50px;"><col><col><col><col></colgroup>
+                    <thead><tr><th class="col-cat">MD분류명</th><th>편성비중</th><th>PGM</th><th>분/취 (원)</th><th>분/익 (원)</th><th>예상취급액 (원)</th><th>한계이익 (원)</th></tr></thead>
+                    <tbody><tr><td colspan="7" class="text-center text-slate-400 p-3" style="font-size:12px;">방송결과 CSV 업로드 후 자동 표시</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div style="background:#F0FDF4; border-left:4px solid #22C55E; padding:6px 12px; border-radius:4px; margin-top:24px; margin-bottom:8px;">
+          <h3 style="font-size:14px; font-weight:bold; color:#15803D; margin:0;">
+            💡 1-3. 카테고리별 주간 리뷰
+            <span style="background:#22C55E; color:#fff; font-size:10px; font-weight:bold; padding:1px 7px; border-radius:999px; margin-left:8px; vertical-align:middle;">전주</span>
+            <span style="background:#8B5CF6;color:#fff;font-size:9px;font-weight:bold;padding:1px 6px;border-radius:999px;margin-left:4px;vertical-align:middle;">AI</span>
+            <span class="no-print" style="font-size:11px; font-weight:normal; color:#64748B; margin-left:8px;">※ 클릭하여 내용 수정 가능</span>
+          </h3>
+        </div>
+        <table class="report-table mb-8" id="tableReview">
+            <colgroup><col style="width: 120px;"><col></colgroup>
+            <thead><tr><th class="col-cat">카테고리</th><th>AI 주간 리뷰 내용</th></tr></thead>
+            <tbody id="tbodyReview">
+                <tr><td colspan="2" class="text-center text-slate-400 p-4">AI 분석 시작 후 카테고리별 주간 리뷰가 자동 생성됩니다.</td></tr>
+            </tbody>
+        </table>
+
+        <h2 id="titleThisWeek" class="text-lg font-extrabold text-blue-900 mb-3 pb-1 border-b-2 border-slate-800 mt-8">📅 2. 금주 계획 ('YY.MM.DD~MM.DD)
+            <span style="background:#3B82F6;color:#fff;font-size:9px;font-weight:bold;padding:1px 6px;border-radius:999px;margin-left:8px;vertical-align:middle;">CSV</span>
+        </h2>
+
+        <div id="calendarWrap">
+            <div class="no-print flex flex-wrap gap-3 mb-3 text-xs font-bold" id="calLegend">
+                <span style="background:#EFF6FF;border:1px solid #93C5FD;padding:2px 8px;border-radius:4px;color:#1D4ED8;">🟦 여행</span>
+                <span style="background:#FFF1F2;border:1px solid #FCA5A5;padding:2px 8px;border-radius:4px;color:#B91C1C;">🟥 보험</span>
+                <span style="background:#F0FDF4;border:1px solid #6EE7B7;padding:2px 8px;border-radius:4px;color:#065F46;">🟩 렌탈</span>
+                <span style="background:#FAF5FF;border:1px solid #D8B4FE;padding:2px 8px;border-radius:4px;color:#6B21A8;">🟪 무형(기획형)</span>
+                <span style="background:#FFFBEB;border:1px solid #FCD34D;padding:2px 8px;border-radius:4px;color:#92400E;">🟨 렌터카</span>
+                <span style="background:#F1F5F9;border:1px solid #CBD5E1;padding:2px 8px;border-radius:4px;color:#475569;">📷 촬영</span>
+                <span style="background:#FDF4FF;border:1px solid #E879F9;padding:2px 8px;border-radius:4px;color:#86198F;">🎬 미팅(날짜미정)</span>
+            </div>
+            <div id="calendarContainer" class="text-xs">
+                <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:24px;text-align:center;color:#94A3B8;font-size:13px;">TimeBlock CSV 업로드 후 자동 표시</div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+    const formatNumber = (n) => Math.round(n).toLocaleString('ko-KR');
+    const toNumber = (val) => Number((val || '').replace(/,/g, '').replace(/%/g, '')) || 0;
+
+    let _shootTooltipEl = null;
+    function showShootTooltip(e, text) {
+        if (!text) return;
+        if (!_shootTooltipEl) {
+            _shootTooltipEl = document.createElement('div');
+            _shootTooltipEl.style.cssText = 'position:fixed;z-index:9999;max-width:280px;background:#1E293B;color:#F1F5F9;font-size:11px;line-height:1.5;padding:8px 12px;border-radius:8px;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,0.25);white-space:pre-wrap;word-break:keep-all;';
+            document.body.appendChild(_shootTooltipEl);
+        }
+        _shootTooltipEl.textContent = '📋 녹화요청사항\n' + text;
+        _shootTooltipEl.style.display = 'block';
+        _updateTooltipPos(e);
+    }
+    function _updateTooltipPos(e) {
+        if (!_shootTooltipEl) return;
+        const x = e.clientX + 12, y = e.clientY + 12;
+        _shootTooltipEl.style.left = (x + 290 > window.innerWidth ? x - 300 : x) + 'px';
+        _shootTooltipEl.style.top  = (y + 100 > window.innerHeight ? y - 110 : y) + 'px';
+    }
+    function hideShootTooltip() { if (_shootTooltipEl) _shootTooltipEl.style.display = 'none'; }
+    document.addEventListener('mousemove', e => { if (_shootTooltipEl && _shootTooltipEl.style.display !== 'none') _updateTooltipPos(e); });
+
+    const rateColor  = (rate) => rate >= 100 ? '#3b82f6' : '#ef4444';
+    const gapColorFn = (gap)  => gap >= 0    ? '#3b82f6' : '#ef4444';
+    const rateHtml   = (rate) => `<br><span style="color:${rateColor(rate)}; font-weight:bold; font-size:0.9em;">(${rate}%)</span>`;
+    const rateHtml0  = ()     => `<br><span style="color:#ef4444; font-weight:bold; font-size:0.9em;">(0%)</span>`;
+    const cleanPlanData = (data) => data ? data.replace(/\u200B/g, "").trim() : "";
+
+    let rawFiles = { perf: null, sched: null, shoot: null, meet: null };
+    let processedSummariesWeekly = [];
+    let monthlyGroups = {};
+    let rawProductsListWeekly = [];
+    let reportDates = { thisS: null, thisE: null, lastS: null, lastE: null };
+    let schedDataGlobal = {};
+    let fallbackShoot = {};
+    let fallbackMeet = {};
+    let rawSchedRows = [];
+    let weeklyTrendData = [];
+    let _trendChartInstance = null;
+
+    function renderTrendChart() {
+        if (!weeklyTrendData || weeklyTrendData.length === 0) return;
+        const placeholder = document.getElementById('trendChartPlaceholder');
+        const canvas = document.getElementById('trendChart');
+        if (placeholder) placeholder.style.display = 'none';
+        if (canvas) canvas.style.display = '';
+        const labels   = weeklyTrendData.map(d => d.label);
+        const schedArr = weeklyTrendData.map(d => d.schedPct);
+        const revArr   = weeklyTrendData.map(d => d.avgRev);
+        const profArr  = weeklyTrendData.map(d => d.avgProfit);
+        const planMonth = reportDates.lastE ? reportDates.lastE.getMonth() + 1 : 1;
+        const planPct   = annualPlan["팀(전체)"] ? parseFloat(annualPlan["팀(전체)"][planMonth - 1]) || 0 : 0;
+        const calcRange = (arr) => { const mn = Math.min(...arr), mx = Math.max(...arr); const pad = (mx - mn) * 0.35 || mx * 0.2 || 1; return { min: Math.max(0, Math.floor(mn - pad)), max: Math.ceil(mx + pad) }; };
+        const revRange  = calcRange(revArr);
+        const profRange = calcRange(profArr);
+        const ctx = document.getElementById('trendChart').getContext('2d');
+        if (_trendChartInstance) _trendChartInstance.destroy();
+        _trendChartInstance = new Chart(ctx, {
+            data: { labels, datasets: [
+                { type: 'bar', label: '편성비중 (%)', data: schedArr, backgroundColor: schedArr.map(v => v >= planPct ? 'rgba(99,102,241,0.25)' : 'rgba(239,68,68,0.2)'), borderColor: schedArr.map(v => v >= planPct ? 'rgba(99,102,241,0.8)' : 'rgba(239,68,68,0.7)'), borderWidth: 1.5, barPercentage: 0.18, categoryPercentage: 1.0, yAxisID: 'yLeft', order: 3 },
+                { type: 'line', label: '분/취 (만원)', data: revArr, borderColor: '#1E293B', backgroundColor: 'rgba(30,41,59,0.06)', borderWidth: 2.5, pointRadius: 5, pointBackgroundColor: '#1E293B', tension: 0.35, yAxisID: 'yRev', order: 1 },
+                { type: 'line', label: '분/익 (만원)', data: profArr, borderColor: '#16A34A', backgroundColor: 'rgba(22,163,74,0.06)', borderWidth: 2.5, borderDash: [6, 4], pointRadius: 5, pointBackgroundColor: '#16A34A', tension: 0.35, yAxisID: 'yProf', order: 2 }
+            ]},
+            options: { responsive: true, interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { position: 'top', labels: { font: { size: 11 }, padding: 16, usePointStyle: true, generateLabels(chart) { return chart.data.datasets.map((ds, i) => ({ text: ds.label, fillStyle: Array.isArray(ds.borderColor) ? ds.borderColor[0] : ds.borderColor, strokeStyle: Array.isArray(ds.borderColor) ? ds.borderColor[0] : ds.borderColor, lineWidth: ds.type === 'bar' ? 0 : 2.5, pointStyle: ds.type === 'bar' ? 'rect' : 'line', hidden: false, datasetIndex: i })); } } },
+                    tooltip: { callbacks: { label: ctx => { const v = ctx.parsed.y; if (ctx.dataset.label.includes('편성비중')) return ` 편성비중: ${v}% (계획 ${planPct}%)`; if (ctx.dataset.label.includes('분/취')) return ` 분/취: ${v.toLocaleString()}만원`; return ` 분/익: ${v.toLocaleString()}만원`; } } } },
+                scales: {
+                    yLeft: { type: 'linear', position: 'left', title: { display: true, text: '편성비중(%)', font: { size: 10 }, color: '#6366F1' }, ticks: { font: { size: 10 }, color: '#6366F1', callback: v => v + '%' }, grid: { color: 'rgba(0,0,0,0.05)' } },
+                    yRev:  { type: 'linear', position: 'right', min: revRange.min, max: revRange.max, title: { display: true, text: '분/취(만원)', font: { size: 10 }, color: '#1E293B' }, ticks: { font: { size: 10 }, color: '#1E293B', callback: v => v.toLocaleString() }, grid: { drawOnChartArea: false } },
+                    yProf: { type: 'linear', position: 'right', min: profRange.min, max: profRange.max, title: { display: true, text: '분/익(만원)', font: { size: 10 }, color: '#16A34A' }, ticks: { font: { size: 10 }, color: '#16A34A', callback: v => v.toLocaleString() }, grid: { drawOnChartArea: false } },
+                    x: { ticks: { font: { size: 10 }, color: '#475569' } }
+                }
+            },
+            plugins: [{ id: 'planLine', afterDraw(chart) {
+                if (!planPct) return;
+                const yAxis = chart.scales['yLeft'], xAxis = chart.scales['x'];
+                const y = yAxis.getPixelForValue(planPct), ctx2 = chart.ctx;
+                ctx2.save(); ctx2.beginPath(); ctx2.setLineDash([6, 4]); ctx2.strokeStyle = 'rgba(100,116,139,0.65)'; ctx2.lineWidth = 1.5;
+                ctx2.moveTo(xAxis.left, y); ctx2.lineTo(xAxis.right, y); ctx2.stroke(); ctx2.setLineDash([]);
+                ctx2.fillStyle = '#64748B'; ctx2.font = 'bold 10px sans-serif'; ctx2.fillText(`계획 ${planPct}%`, xAxis.left + 4, y - 4); ctx2.restore();
+            }}]
+        });
+    }
+
+    const FIXED_CATEGORIES = ["여행", "보험", "렌탈", "무형(기획형)", "렌터카"];
+    const CATEGORY_KEYWORD_DICTIONARY = {
+        "늘곁애": "무형(기획형)", "미리크루즈": "무형(기획형)", "크루즈": "무형(기획형)", "상조": "무형(기획형)",
+        "투어": "여행", "여행": "여행", "관광": "여행", "하나투어": "여행", "모두투어": "여행", "여기어때": "여행", "여행이지": "여행", "바른투어": "여행", "노랑풍선": "여행",
+        "보험": "보험", "손보": "보험", "생명": "보험", "화재": "보험",
+        "렌터카": "렌터카", "렌트카": "렌터카", "장기렌트": "렌터카", "아우토믹": "렌터카",
+        "정수기": "렌탈", "렌탈": "렌탈", "안마의자": "렌탈", "음식물처리기": "렌탈", "공기청정기": "렌탈", "청정기": "렌탈"
+    };
+
+    function overrideCategory(originalCat, productName) {
+        const fullName = productName;
+        for (const [key, targetCat] of Object.entries(CATEGORY_KEYWORD_DICTIONARY)) {
+            if (fullName.includes(key)) return targetCat;
+        }
+        let cat = originalCat ? originalCat.trim() : "기타";
+        if (FIXED_CATEGORIES.includes(cat)) return cat;
+        return "기타";
+    }
+
+    const engineRadios = document.querySelectorAll('input[name="ai_engine"]');
+    const claudeKeyWrap = document.getElementById('claude_key_wrap');
+    const geminiKeyWrap = document.getElementById('gemini_key_wrap');
+    const engineNoneMsg = document.getElementById('engine_none_msg');
+    const claudeKeyInput = document.getElementById('mh_api_key_claude');
+    const geminiKeyInput = document.getElementById('mh_api_key_gemini');
+
+    const savedEngine = localStorage.getItem('mh_ai_engine') || '';
+    claudeKeyInput.value = localStorage.getItem('mh_api_key_claude') || '';
+    geminiKeyInput.value = localStorage.getItem('mh_api_key_gemini') || '';
+
+    function applyEngineUI(engine) {
+        claudeKeyWrap.classList.toggle('hidden', engine !== 'claude');
+        geminiKeyWrap.classList.toggle('hidden', engine !== 'gemini');
+        if (engine) engineNoneMsg.classList.add('hidden');
+        else engineNoneMsg.classList.remove('hidden');
+    }
+    if (savedEngine) { const radio = document.querySelector(`input[name="ai_engine"][value="${savedEngine}"]`); if (radio) radio.checked = true; applyEngineUI(savedEngine); }
+    engineRadios.forEach(r => { r.addEventListener('change', function() { localStorage.setItem('mh_ai_engine', this.value); applyEngineUI(this.value); }); });
+    claudeKeyInput.addEventListener('input', () => localStorage.setItem('mh_api_key_claude', claudeKeyInput.value.trim()));
+    geminiKeyInput.addEventListener('input', () => localStorage.setItem('mh_api_key_gemini', geminiKeyInput.value.trim()));
+
+    function getActiveEngine() { const checked = document.querySelector('input[name="ai_engine"]:checked'); return checked ? checked.value : ''; }
+    function getActiveApiKey() { const engine = getActiveEngine(); if (engine === 'claude') return claudeKeyInput.value.trim(); if (engine === 'gemini') return geminiKeyInput.value.trim(); return ''; }
+    const apiKeyInput = { value: '' };
+
+    const emailInputs = ['mh_email_to', 'mh_email_cc', 'mh_email_subject'];
+    emailInputs.forEach(id => { const el = document.getElementById(id); if (!el) return; const sv = localStorage.getItem(id); if (sv) el.value = sv; el.addEventListener('input', function() { localStorage.setItem(id, this.value); }); });
+    const bodyEl = document.getElementById('mh_email_body');
+    const savedBody = localStorage.getItem('mh_email_body');
+    if (savedBody) { bodyEl.innerHTML = savedBody; } else { bodyEl.innerHTML = "문화서비스팀, 정수민입니다.<br><br>금주 문화서비스팀 위클리 전달드립니다.<br>첨부파일 확인 부탁드립니다.<br><br>감사합니다.<br><br>※ 본 메일은 Monty Hall AI Agent가 작성한 리포트 입니다."; }
+    bodyEl.addEventListener('input', function() { localStorage.setItem('mh_email_body', this.innerHTML); });
+
+    function saveEmailSettings() { emailInputs.forEach(id => localStorage.setItem(id, document.getElementById(id).value)); localStorage.setItem('mh_email_body', document.getElementById('mh_email_body').innerHTML); document.getElementById('emailModal').classList.add('hidden'); }
+
+    let defaultAnnualPlan = {
+        "팀(전체)": [13.9,13.3,13.1,13.2,13.1,13.3,13.2,13.3,12.8,12.7,12.6,12.5,13.1],
+        "여행": [4.7,4.5,4.5,4.5,4.5,4.5,4.5,4.5,4.4,4.3,4.3,4.3,4.5],
+        "보험": [5.9,5.6,5.5,5.5,5.5,5.6,5.6,5.6,5.4,5.3,5.3,5.3,5.5],
+        "렌탈": [2.6,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.4,2.4,2.4,2.4,2.5],
+        "렌터카": [0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1],
+        "무형(기획형)": [0.6,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5]
+    };
+    let annualPlan = JSON.parse(localStorage.getItem('mh_annual_plan')) || defaultAnnualPlan;
+
+    function renderPlanModal() {
+        const tbody = document.getElementById('planModalTbody'); tbody.innerHTML = '';
+        ["팀(전체)","여행","보험","렌탈","무형(기획형)","렌터카"].forEach(cat => {
+            let tr = `<tr><td class="font-bold bg-slate-100 border border-slate-300 p-1.5 text-slate-700 whitespace-nowrap">${cat}</td>`;
+            for(let m=0;m<13;m++){let val=(annualPlan[cat]&&annualPlan[cat][m]!==undefined)?annualPlan[cat][m]:0;let bgClass=m===12?'bg-amber-50':'';tr+=`<td class="border border-slate-300 p-1.5 ${bgClass}"><input type="number" step="0.1" class="w-full text-center border border-slate-300 rounded py-1 focus:border-indigo-500 outline-none" id="plan_${cat}_${m}" value="${val}"></td>`;}
+            tr+=`</tr>`; tbody.innerHTML+=tr;
+        });
+        document.getElementById('pasteArea').value=''; document.getElementById('planModal').classList.remove('hidden');
+    }
+
+    function parsePastedPlan() {
+        const text=document.getElementById('pasteArea').value.trim(); if(!text) return alert("복사한 데이터를 붙여넣어 주세요.");
+        const lines=text.split(/\r?\n/); let parsedCount=0;
+        lines.forEach(line=>{const cols=line.split('\t').map(c=>c.trim());if(cols.length>=13){let cat=cols[0];if(cat==="편성비중")cat="팀(전체)";if(annualPlan[cat]!==undefined){const maxCols=Math.min(cols.length-1,13);for(let m=0;m<maxCols;m++){if(cols[m+1]!==undefined){let valNum=parseFloat(cols[m+1].replace(/%/g,'').trim());if(!isNaN(valNum)){const inputEl=document.getElementById(`plan_${cat}_${m}`);if(inputEl)inputEl.value=valNum;}}}parsedCount++;}}});
+        if(parsedCount>0){alert(`${parsedCount}개 카테고리 추출 완료!\n[저장 및 보고서 반영] 버튼을 눌러주세요.`);document.getElementById('pasteArea').value='';}else{alert("인식 가능한 카테고리 데이터가 없습니다.");}
+    }
+
+    function saveAnnualPlan() {
+        ["팀(전체)","여행","보험","렌탈","무형(기획형)","렌터카"].forEach(cat=>{if(!annualPlan[cat])annualPlan[cat]=[];for(let m=0;m<13;m++){annualPlan[cat][m]=parseFloat(document.getElementById(`plan_${cat}_${m}`).value)||0;}});
+        localStorage.setItem('mh_annual_plan',JSON.stringify(annualPlan)); document.getElementById('planModal').classList.add('hidden');
+        if(processedSummariesWeekly.length>0) extractDatesAndRender();
+    }
+
+    const policyInputs=['cmt_travel','cmt_insure','cmt_rental','cmt_intangible','cmt_rentcar','rule_all_good','rule_profit_good','rule_rev_good','rule_all_bad','rule_under_30','sys_review_prompt','sys_exec_prompt'];
+    const defaultExecPrompt=`Role: Professional Home Shopping MD Ghostwriter. Language: Korean. Output: ONLY valid JSON.\n[Executive Summary Rules]\n• [주간 실적 요약]: 팀 편성비중, 계획 대비 사용량/초과/미달, 초과 카테고리 취급고/이익 효율.\n• [상품 리뷰]: 가중분 30분 이상 우수 상품 2개, 부진 상품(원인 포함).\n• [향후 계획]: 편성비중 기반 부족분 보완 또는 유지 기조.`;
+    const defaultReviewPrompt=`Output JSON Format: {"reviews": [{"category": "...", "text": "L1<br>L2<br>L3"}]}\n1. Sentence Ending: Noun only (e.g., 미흡, 방어, 견인, 운영).\n2. Item Name: Max 10 chars (Brand+Core Name). Keep it short.\n3. If PGM == 0: Output text MUST be exactly "없음."\n4. If PGM > 0: Strictly output 3 lines joined by \`<br>\`, starting each with \`- \`.\n   - L1: "- [주간 실적 요약] 총 {pgm}PGM, 분/취: {rev}만원({revRate}%), 분/익: {prof}만원({profRate}%)" (Keep exact data)\n   - L2: "- [상품 리뷰] " + [Nuance Logic]\n   - L3: "- [향후 계획] " + [Direction Logic] (If empty, infer from L2 naturally)`;
+
+    const defaultRules={'rule_all_good':'실적 견인 / 목표 초과 달성','rule_profit_good':'이익 중심의 효율적 운영','rule_rev_good':'취급고(외형) 견인 및 방어','rule_all_bad':'[Top상품] 방어, [Bottom상품] 반응 다소 미흡','rule_under_30':'단발성 효율 최적화 운영 (상품명 언급 금지)'};
+
+    const defaultCmt={'cmt_travel':'상품 다양화 지속','cmt_insure':'효율 관리 및 최적화','cmt_rental':'신상품 적극 확대','cmt_intangible':'고취급고 상품 기획','cmt_rentcar':'편성 최적화'};
+    policyInputs.forEach(id=>{const el=document.getElementById(id);if(!el)return;const sv=localStorage.getItem('mh_policy_'+id);if(sv){el.value=sv;}else{if(id==='sys_review_prompt')el.value=defaultReviewPrompt;else if(id==='sys_exec_prompt')el.value=defaultExecPrompt;else if(defaultRules[id])el.value=defaultRules[id];else if(defaultCmt[id])el.value=defaultCmt[id];}el.addEventListener('input',function(){localStorage.setItem('mh_policy_'+id,this.value);});});
+
+    function resetRules(){if(confirm("기본값으로 복구하시겠습니까?")){['rule_all_good','rule_profit_good','rule_rev_good','rule_all_bad','rule_under_30'].forEach(id=>{const el=document.getElementById(id);if(el){el.value=defaultRules[id];localStorage.setItem('mh_policy_'+id,defaultRules[id]);}});}}
+    function resetCmt(){if(confirm("기본값으로 복구하시겠습니까?")){['cmt_travel','cmt_insure','cmt_rental','cmt_intangible','cmt_rentcar'].forEach(id=>{const el=document.getElementById(id);if(el){el.value=defaultCmt[id];localStorage.setItem('mh_policy_'+id,defaultCmt[id]);}});}}
+    function resetSystemPrompt(){if(confirm("기본값으로 복구하시겠습니까?")){document.getElementById('sys_review_prompt').value=defaultReviewPrompt;localStorage.setItem('mh_policy_sys_review_prompt',defaultReviewPrompt);}}
+
+    function resetExecPrompt(){if(confirm("기본값으로 복구하시겠습니까?")){document.getElementById('sys_exec_prompt').value=defaultExecPrompt;localStorage.setItem('mh_policy_sys_exec_prompt',defaultExecPrompt);}}
+
+    const dropZone=document.getElementById('dropZone');
+    const fileInputBulk=document.getElementById('fileInputBulk');
+    dropZone.addEventListener('click',()=>fileInputBulk.click());
+    dropZone.addEventListener('dragover',(e)=>{e.preventDefault();e.stopPropagation();dropZone.style.background='#C7D2FE';dropZone.style.borderColor='#4F46E5';dropZone.style.borderStyle='solid';dropZone.style.transform='scale(1.015)';dropZone.style.boxShadow='0 0 0 4px rgba(99,102,241,0.25)';});
+    dropZone.addEventListener('dragleave',(e)=>{e.preventDefault();e.stopPropagation();dropZone.style.background='';dropZone.style.borderColor='';dropZone.style.borderStyle='dashed';dropZone.style.transform='';dropZone.style.boxShadow='';});
+    dropZone.addEventListener('drop',(e)=>{e.preventDefault();e.stopPropagation();dropZone.style.background='#D1FAE5';dropZone.style.borderColor='#10B981';dropZone.style.borderStyle='solid';dropZone.style.transform='';dropZone.style.boxShadow='0 0 0 4px rgba(16,185,129,0.2)';setTimeout(()=>{dropZone.style.background='';dropZone.style.borderColor='';dropZone.style.borderStyle='dashed';dropZone.style.boxShadow='';},1200);handleFiles(e.dataTransfer.files);});
+    fileInputBulk.addEventListener('change',(e)=>handleFiles(e.target.files));
+
+    function readFileAsText(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=e=>resolve(e.target.result);reader.onerror=e=>reject(e);reader.readAsText(file,"euc-kr");});}
+
+    async function handleFiles(files){
+        if(files.length===0)return;
+        let shootFilesTmp=[];
+        for(let i=0;i<files.length;i++){
+            const text=await readFileAsText(files[i]);
+            if(text.includes('예상취급액')&&text.includes('한계이익')){rawFiles.perf=text;document.getElementById('stPerf').innerText="✅ 당월 누계(전주포함)";document.getElementById('stPerf').classList.replace('text-slate-400','text-blue-600');}
+            else if(text.includes('TimeBlock편성')){rawFiles.sched=text;document.getElementById('stSched').innerText="✅ 금주 편성";document.getElementById('stSched').classList.replace('text-slate-400','text-blue-600');}
+            else if(text.includes('촬영요청현황')){shootFilesTmp.push(text);}
+        }
+        if(shootFilesTmp.length===2){const dateRegex=/(\d{4}\/\d{2}\/\d{2})/;shootFilesTmp.sort((a,b)=>{const mA=a.match(dateRegex);const mB=b.match(dateRegex);const dA=mA?new Date(mA[1]):new Date(0);const dB=mB?new Date(mB[1]):new Date(0);return dA-dB;});rawFiles.shoot=shootFilesTmp[0];rawFiles.meet=shootFilesTmp[1];document.getElementById('stShoot').innerText="✅ 촬영(W)";document.getElementById('stShoot').classList.replace('text-slate-400','text-emerald-600');document.getElementById('stMeet').innerText="✅ 미팅(W-1)";document.getElementById('stMeet').classList.replace('text-slate-400','text-amber-600');}
+        document.getElementById('fileStatus').classList.remove('hidden');
+        document.getElementById('masterAnalyzeBtn').classList.remove('hidden');
+        extractDatesAndRender();
+    }
+
+    function parseDateString(dateStr){if(!dateStr)return null;const match=dateStr.match(/(\d{4})[-\/.]?(\d{2})[-\/.]?(\d{2})/);if(match)return new Date(match[1],parseInt(match[2])-1,match[3]);return null;}
+
+    function getColValue(row,exactNames){if(!row)return null;const keys=Object.keys(row);const clean=k=>k.replace(/[\u200B-\u200D\uFEFF\s"'\(\)\[\]]/g,'');let key=keys.find(k=>exactNames.some(ex=>clean(k)===clean(ex)));if(!key)key=keys.find(k=>{const ck=clean(k);return exactNames.some(ex=>{const cex=clean(ex);return ck===cex||ck.endsWith(cex)||ck.startsWith(cex+'_')||ck.includes(cex+'(원')||ck.includes(cex+',');});});if(!key)key=keys.find(k=>exactNames.some(ex=>clean(k).includes(clean(ex))));return key?row[key]:null;}
+
+    function skipMetaAndParse(text,opts={}){if(!text)return[];const lines=text.split(/\r?\n/);const csvText=lines.slice(2).join('\n');const result=Papa.parse(csvText,{header:true,skipEmptyLines:true,...opts});return result.data||[];}
+
+    function parseShootFile(text){
+        if(!text)return[];
+        // ✅ [v6.0.1] 헤더 동적 탐지 — '편성코드명' 포함 행을 헤더로 지정
+        const lines=text.split(/\r?\n/);let headerIdx=-1;
+        for(let i=0;i<Math.min(15,lines.length);i++){if(lines[i].includes('편성코드명')){headerIdx=i;break;}}
+        if(headerIdx===-1)return[];
+        const csvText=lines.slice(headerIdx).join('\n');
+        const parsed=Papa.parse(csvText,{header:true,skipEmptyLines:true});
+        const rows=parsed.data||[];const results=[];
+        rows.forEach(row=>{
+            const prodName=(row['편성코드명']||'').trim();
+            if(!prodName||prodName.length<=1||/^(메인|서브|SH)$/.test(prodName))return;
+            const cat=overrideCategory('',prodName);
+            const reqText=(row['녹화요청사항']||'').trim();
+            let shootDate=null;
+            if(reqText&&reportDates.thisS){
+                const year=reportDates.thisS.getFullYear();
+                const ds=new Date(reportDates.thisS.getFullYear(),reportDates.thisS.getMonth(),reportDates.thisS.getDate());
+                const de=new Date(reportDates.thisE.getFullYear(),reportDates.thisE.getMonth(),reportDates.thisE.getDate());
+                // ✅ [v6.0.1] 패턴1: "M/D" 또는 "MM/DD"
+                const m1=reqText.match(/(\d{1,2})\/(\d{1,2})/);
+                if(m1){const d=new Date(year,parseInt(m1[1])-1,parseInt(m1[2]));if(d>=ds&&d<=de)shootDate=d;}
+                // ✅ [v6.0.1] 패턴2: "MMDD" 형식 (예: "0415수 촬영")
+                if(!shootDate){const m2=reqText.match(/(\d{2})(\d{2})(?!\d)/);if(m2){const mo=parseInt(m2[1]),dy=parseInt(m2[2]);if(mo>=1&&mo<=12&&dy>=1&&dy<=31){const d=new Date(year,mo-1,dy);if(d>=ds&&d<=de)shootDate=d;}}}
+            }
+            results.push({name:prodName,cat,shootDate,reqText});
+        });
+        return results;
+    }
+
+    function extractDatesAndRender(){
+        if(rawFiles.sched){
+            const match=rawFiles.sched.match(/방송일자\s*:\s*(\d{4}\/\d{2}\/\d{2})\s*~\s*(\d{4}\/\d{2}\/\d{2})/);
+            if(match){
+                reportDates.thisS=new Date(match[1]);reportDates.thisE=new Date(match[2]);
+                reportDates.lastS=new Date(reportDates.thisS);reportDates.lastS.setDate(reportDates.lastS.getDate()-7);
+                reportDates.lastE=new Date(reportDates.thisE);reportDates.lastE.setDate(reportDates.lastE.getDate()-7);
+                const fmt=(d)=>`'${String(d.getFullYear()).slice(2)}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+                document.getElementById('mainReportTitle').innerText=`Weekly Report ${fmt(reportDates.thisS)}일주`;
+                document.getElementById('titleLastWeek').innerText=`📈 1. 실적 리뷰 (${fmt(reportDates.lastS)}~${String(reportDates.lastE.getMonth()+1).padStart(2,'0')}.${String(reportDates.lastE.getDate()).padStart(2,'0')})`;
+                document.getElementById('titleWeeklySummary').innerHTML=`📊 1-1. 전주 실적 요약 (최근 1주: ${fmt(reportDates.lastS)} ~ ${String(reportDates.lastE.getMonth()+1).padStart(2,'0')}.${String(reportDates.lastE.getDate()).padStart(2,'0')})<span style="background:#22C55E;color:#fff;font-size:10px;font-weight:bold;padding:1px 7px;border-radius:999px;margin-left:8px;vertical-align:middle;">전주</span>`;
+                document.getElementById('titleThisWeek').innerText=`📅 2. 금주 계획 (${fmt(reportDates.thisS)}~${String(reportDates.thisE.getMonth()+1).padStart(2,'0')}.${String(reportDates.thisE.getDate()).padStart(2,'0')})`;
+                // ✅ [v1.0] 이메일 제목 CSV 날짜 기반 자동 설정
+                const autoSubject=`[문화서비스팀] Weekly Report ${fmt(reportDates.thisS)}일주`;
+                const subjectEl=document.getElementById('mh_email_subject');
+                if(subjectEl){subjectEl.value=autoSubject;localStorage.setItem('mh_email_subject',autoSubject);}
+            }
+        }
+        if(rawFiles.perf)parsePerfData(rawFiles.perf);
+        schedDataGlobal={};fallbackShoot={};fallbackMeet={};
+        FIXED_CATEGORIES.forEach(c=>schedDataGlobal[c]={pgm:0,fix:0,rate:0,items:[]});
+        if(rawFiles.sched){const parsed=skipMetaAndParse(cleanPlanData(rawFiles.sched));rawSchedRows=parsed;parsed.forEach(row=>{let name=getColValue(row,["편성코드명","상품명","영상명","방송상품명"])||"-";let rawCat=getColValue(row,["MD분류","MD분류명","카테고리"])||"기타";let type=getColValue(row,["유형","방송유형","판매형태"])||"";let cat=overrideCategory(rawCat,name);if(schedDataGlobal[cat]&&name!=="-"&&!name.includes('합계')){schedDataGlobal[cat].pgm++;if(type.includes('정액'))schedDataGlobal[cat].fix++;else if(type.includes('정률'))schedDataGlobal[cat].rate++;let existing=schedDataGlobal[cat].items.find(i=>i.name===name);if(existing){existing.count++;}else{schedDataGlobal[cat].items.push({name:name,count:1});}}});}
+        if(rawFiles.shoot){const shootItems=parseShootFile(rawFiles.shoot);shootItems.forEach(({name,cat,shootDate,reqText})=>{if(name&&name!=='-'&&name.length>2){if(!fallbackShoot[cat])fallbackShoot[cat]=[];if(!fallbackShoot[cat].find(i=>i.name===name)){fallbackShoot[cat].push({name,shootDate,reqText:reqText||''});}}});}
+        if(rawFiles.meet){const meetItems=parseShootFile(rawFiles.meet);meetItems.forEach(({name,cat,reqText})=>{if(name&&name!=='-'&&name.length>2){if(!fallbackMeet[cat])fallbackMeet[cat]=[];if(!fallbackMeet[cat].find(i=>i.name===name)){fallbackMeet[cat].push({name,reqText:reqText||''});}}});}
+        renderCalendar();
+    }
+
+    function parsePerfData(text){
+        const lines=text.split(/\r?\n/);let headerIdx=-1;
+        for(let i=0;i<Math.min(20,lines.length);i++){const nl=lines[i].replace(/\s+/g,'');if(nl.includes('예상취급액')&&nl.includes('한계이익')){headerIdx=i;break;}}
+        if(headerIdx===-1){showDebugConsole("실적 데이터 파일 양식 오류입니다.");return;}
+        const validCsvText=lines.slice(headerIdx).join('\n');
+        Papa.parse(validCsvText,{header:true,skipEmptyLines:true,complete:function(results){
+            const rows=results.data.filter(row=>!Object.values(row).some(v=>typeof v==='string'&&v.trim()==='합계'));
+            const groupsW={};rawProductsListWeekly=[];monthlyGroups={};
+            const totalW={pgm:0,targetRev:0,revenue:0,targetProfit:0,profit:0,wMin:0};
+            ["기타",...FIXED_CATEGORIES].forEach(cat=>{groupsW[cat]={pgm:0,targetRev:0,revenue:0,targetProfit:0,profit:0,wMin:0};});
+            const timeS=reportDates.lastS?new Date(reportDates.lastS.getFullYear(),reportDates.lastS.getMonth(),reportDates.lastS.getDate()).getTime():null;
+            const timeE=reportDates.lastE?new Date(reportDates.lastE.getFullYear(),reportDates.lastE.getMonth(),reportDates.lastE.getDate()).getTime():null;
+            rows.forEach(row=>{
+                const productName=getColValue(row,["편성코드명","상품명","영상명"])||"-";
+                let rawCategory=(getColValue(row,["MD분류명","MD분류"])||"기타").trim();
+                let category=overrideCategory(rawCategory,productName);
+                const targetRev=toNumber(getColValue(row,["(전체)목표취급액","목표취급액"]));
+                const revenue=toNumber(getColValue(row,["(전체)예상취급액","예상취급액"]));
+                const targetProfit=toNumber(getColValue(row,["(전체)한계이익목표","한계이익목표"]));
+                const profit=toNumber(getColValue(row,["(전체)한계이익","한계이익"]));
+                const weightedMin=toNumber(getColValue(row,["가중분"]));
+                const rowDateStr=getColValue(row,["방송일시","방송일자","방송일","일자","편성일자","시작일시"]);
+                const rowD=parseDateString(rowDateStr);
+                let monthKey="미상";
+                if(rowD){monthKey=`'${String(rowD.getFullYear()).slice(2)}년 ${String(rowD.getMonth()+1).padStart(2,'0')}월`;}
+                if(!monthlyGroups[monthKey]){monthlyGroups[monthKey]={minDate:rowD,maxDate:rowD,monthNum:rowD?rowD.getMonth()+1:1};["팀(전체)","기타",...FIXED_CATEGORIES].forEach(c=>{monthlyGroups[monthKey][c]={pgm:0,targetRev:0,revenue:0,targetProfit:0,profit:0,wMin:0};});}else{if(rowD&&(!monthlyGroups[monthKey].minDate||rowD<monthlyGroups[monthKey].minDate))monthlyGroups[monthKey].minDate=rowD;if(rowD&&(!monthlyGroups[monthKey].maxDate||rowD>monthlyGroups[monthKey].maxDate))monthlyGroups[monthKey].maxDate=rowD;}
+                if(!monthlyGroups[monthKey][category])monthlyGroups[monthKey][category]={pgm:0,targetRev:0,revenue:0,targetProfit:0,profit:0,wMin:0};
+                if(!groupsW[category])groupsW[category]={pgm:0,targetRev:0,revenue:0,targetProfit:0,profit:0,wMin:0};
+                monthlyGroups[monthKey][category].pgm+=1;monthlyGroups[monthKey][category].targetRev+=targetRev;monthlyGroups[monthKey][category].revenue+=revenue;monthlyGroups[monthKey][category].targetProfit+=targetProfit;monthlyGroups[monthKey][category].profit+=profit;monthlyGroups[monthKey][category].wMin+=weightedMin;
+                monthlyGroups[monthKey]["팀(전체)"].pgm+=1;monthlyGroups[monthKey]["팀(전체)"].targetRev+=targetRev;monthlyGroups[monthKey]["팀(전체)"].revenue+=revenue;monthlyGroups[monthKey]["팀(전체)"].targetProfit+=targetProfit;monthlyGroups[monthKey]["팀(전체)"].profit+=profit;monthlyGroups[monthKey]["팀(전체)"].wMin+=weightedMin;
+                let isWeekly=false;
+                if(rowD&&timeS&&timeE){const timeD=new Date(rowD.getFullYear(),rowD.getMonth(),rowD.getDate()).getTime();if(timeD>=timeS&&timeD<=timeE)isWeekly=true;}else if(!timeS){isWeekly=true;}
+                if(isWeekly){groupsW[category].pgm+=1;groupsW[category].targetRev+=targetRev;groupsW[category].revenue+=revenue;groupsW[category].targetProfit+=targetProfit;groupsW[category].profit+=profit;groupsW[category].wMin+=weightedMin;totalW.pgm+=1;totalW.targetRev+=targetRev;totalW.revenue+=revenue;totalW.targetProfit+=targetProfit;totalW.profit+=profit;totalW.wMin+=weightedMin;const revRate=targetRev>0?Math.round((revenue/targetRev)*100):0;const profitRate=targetProfit>0?Math.round((profit/targetProfit)*100):0;rawProductsListWeekly.push({cat:category,name:productName,rev:revenue,profit:profit,targetRev:targetRev,targetProfit:targetProfit,wMin:weightedMin,revRate:revRate,profitRate:profitRate});}
+            });
+            const weekMonth=reportDates.lastE?reportDates.lastE.getMonth()+1:1;
+            processedSummariesWeekly=[{category:"팀(전체)",pgm:totalW.pgm,rev:totalW.revenue,profit:totalW.profit,revAchieveRate:totalW.targetRev>0?Math.round((totalW.revenue/totalW.targetRev)*100):0,profitAchieveRate:totalW.targetProfit>0?Math.round((totalW.profit/totalW.targetProfit)*100):0,avgRev:totalW.wMin>0?totalW.revenue/totalW.wMin:0,avgProfit:totalW.wMin>0?totalW.profit/totalW.wMin:0,wMin:totalW.wMin,days:7,month:weekMonth}];
+            processedSummariesWeekly.push(...FIXED_CATEGORIES.map(cat=>{const d=groupsW[cat];return{category:cat,pgm:d.pgm,rev:d.revenue,profit:d.profit,revAchieveRate:d.targetRev>0?Math.round((d.revenue/d.targetRev)*100):0,profitAchieveRate:d.targetProfit>0?Math.round((d.profit/d.targetProfit)*100):0,avgRev:d.wMin>0?d.revenue/d.wMin:0,avgProfit:d.wMin>0?d.profit/d.wMin:0,wMin:d.wMin,days:7,month:weekMonth};}));
+            weeklyTrendData=[];
+            if(reportDates.lastE){for(let w=3;w>=0;w--){const wEnd=new Date(reportDates.lastE);wEnd.setDate(wEnd.getDate()-w*7);const wStart=new Date(wEnd);wStart.setDate(wEnd.getDate()-6);const wEndT=new Date(wEnd.getFullYear(),wEnd.getMonth(),wEnd.getDate()).getTime();const wStartT=new Date(wStart.getFullYear(),wStart.getMonth(),wStart.getDate()).getTime();let tot={wMin:0,revenue:0,profit:0};rows.forEach(row=>{const dStr=getColValue(row,["방송일시","방송일자","방송일","일자","편성일자","시작일시"]);const d=parseDateString(dStr);if(!d)return;const dT=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();if(dT<wStartT||dT>wEndT)return;tot.wMin+=toNumber(getColValue(row,["가중분"]));tot.revenue+=toNumber(getColValue(row,["(전체)예상취급액","예상취급액"]));tot.profit+=toNumber(getColValue(row,["(전체)한계이익","한계이익"]));});const fmtD=d=>`${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;const weekNames=['4주전','3주전','2주전','전주'];const label=`${weekNames[3-w]}\n${fmtD(wStart)}~${fmtD(wEnd)}`;const schedPct=tot.wMin>0?(tot.wMin/(60*24*7))*100:0;weeklyTrendData.push({label,schedPct:parseFloat(schedPct.toFixed(1)),avgRev:tot.wMin>0?Math.round(tot.revenue/tot.wMin/10000):0,avgProfit:tot.wMin>0?Math.round(tot.profit/tot.wMin/10000):0});}renderTrendChart();renderTop3();}
+            const tbodyW=document.getElementById('tbodySummaryWeekly');tbodyW.innerHTML='';
+            processedSummariesWeekly.forEach(s=>{const isTotal=s.category==="팀(전체)";const revRateHtml=s.pgm>0?rateHtml(s.revAchieveRate):rateHtml0();const profitRateHtml=s.pgm>0?rateHtml(s.profitAchieveRate):rateHtml0();const rowFw=isTotal?"font-weight:bold; background-color:#fef9c3;":"font-weight:normal; background-color:#ffffff;";const actualPct=s.days>0?(s.wMin/(60*24*s.days))*100:0;const targetPct=annualPlan[s.category]?parseFloat(annualPlan[s.category][s.month-1])||0:0;const gap=actualPct-targetPct;const sign=gap>0?'+':'';const wRatioHtml=`<span style="white-space:nowrap;">${actualPct.toFixed(1)}%</span><br><span style="color:${gapColorFn(gap)};font-size:10px;font-weight:bold;white-space:nowrap;" class="no-print">(${sign}${gap.toFixed(1)}%p)</span>`;tbodyW.innerHTML+=`<tr style="${rowFw}"><td class="col-cat">${s.category}</td><td style="text-align:center;line-height:1.3;">${wRatioHtml}</td><td style="text-align:center;">${formatNumber(s.pgm)}</td><td style="text-align:right;line-height:1.3;"><span style="white-space:nowrap;">${s.pgm>0?formatNumber(s.avgRev):0}</span>${revRateHtml}</td><td style="text-align:right;line-height:1.3;"><span style="white-space:nowrap;">${s.pgm>0?formatNumber(s.avgProfit):0}</span>${profitRateHtml}</td><td style="text-align:right;"><span style="white-space:nowrap;">${formatNumber(s.rev)}</span></td><td style="text-align:right;"><span style="white-space:nowrap;">${formatNumber(s.profit)}</span></td></tr>`;});
+            const mContainer=document.getElementById('monthlySummaryContainer');const skelEl=document.getElementById('monthlySkeleton');if(skelEl)skelEl.remove();mContainer.innerHTML='';
+            Object.keys(monthlyGroups).sort().forEach(mKey=>{const mData=monthlyGroups[mKey];let diffDays=1;let dateRangeStr="";if(mData.minDate&&mData.maxDate){diffDays=Math.round((mData.maxDate-mData.minDate)/(1000*60*60*24))+1;const fmtD=(d)=>`${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;dateRangeStr=`: ${fmtD(mData.minDate)} ~ ${fmtD(mData.maxDate)}`;}
+            const summaries=["팀(전체)",...FIXED_CATEGORIES].map(cat=>{const d=mData[cat]||{pgm:0,targetRev:0,revenue:0,targetProfit:0,profit:0,wMin:0};return{category:cat,pgm:d.pgm,rev:d.revenue,profit:d.profit,revAchieveRate:d.targetRev>0?Math.round((d.revenue/d.targetRev)*100):0,profitAchieveRate:d.targetProfit>0?Math.round((d.profit/d.targetProfit)*100):0,avgRev:d.wMin>0?d.revenue/d.wMin:0,avgProfit:d.wMin>0?d.profit/d.wMin:0,wMin:d.wMin,days:diffDays,month:mData.monthNum};});
+            let rowsHtml='';summaries.forEach(s=>{const isTotal=s.category==="팀(전체)";const revRateHtml=s.pgm>0?rateHtml(s.revAchieveRate):rateHtml0();const profitRateHtml=s.pgm>0?rateHtml(s.profitAchieveRate):rateHtml0();const rowFw=isTotal?"font-weight:bold;background-color:#fef9c3;":"font-weight:normal;background-color:#ffffff;";const actualPct=s.days>0?(s.wMin/(60*24*s.days))*100:0;const targetPct=annualPlan[s.category]?parseFloat(annualPlan[s.category][s.month-1])||0:0;const gap=actualPct-targetPct;const sign=gap>0?'+':'';const wRatioHtml=`<span style="white-space:nowrap;">${actualPct.toFixed(1)}%</span><br><span style="color:${gapColorFn(gap)};font-size:10px;font-weight:bold;white-space:nowrap;" class="no-print">(${sign}${gap.toFixed(1)}%p)</span>`;rowsHtml+=`<tr style="${rowFw}"><td class="col-cat">${s.category}</td><td style="text-align:center;line-height:1.3;">${wRatioHtml}</td><td style="text-align:center;">${formatNumber(s.pgm)}</td><td style="text-align:right;line-height:1.3;"><span style="white-space:nowrap;">${s.pgm>0?formatNumber(s.avgRev):0}</span>${revRateHtml}</td><td style="text-align:right;line-height:1.3;"><span style="white-space:nowrap;">${s.pgm>0?formatNumber(s.avgProfit):0}</span>${profitRateHtml}</td><td style="text-align:right;"><span style="white-space:nowrap;">${formatNumber(s.rev)}</span></td><td style="text-align:right;"><span style="white-space:nowrap;">${formatNumber(s.profit)}</span></td></tr>`;});
+            const baseMonth=reportDates.thisS?reportDates.thisS.getMonth()+1:null;const baseYear=reportDates.thisS?reportDates.thisS.getFullYear():null;let monthLabel="당월";let isCurrentMonth=true;if(baseMonth&&baseYear&&mData.minDate){const mYear=mData.minDate.getFullYear();const mMonth=mData.minDate.getMonth()+1;if(mYear<baseYear||(mYear===baseYear&&mMonth<baseMonth)){monthLabel="전월";isCurrentMonth=false;}}
+            const sectionBg=isCurrentMonth?'background:#EFF6FF;border-left:4px solid #3B82F6;padding-left:12px;border-radius:4px;':'background:#F8FAFC;border-left:4px solid #94A3B8;padding-left:12px;border-radius:4px;';const badgeStyle=isCurrentMonth?'background:#3B82F6;color:#fff;font-size:10px;font-weight:bold;padding:1px 7px;border-radius:999px;margin-left:8px;vertical-align:middle;':'background:#94A3B8;color:#fff;font-size:10px;font-weight:bold;padding:1px 7px;border-radius:999px;margin-left:8px;vertical-align:middle;';const titleColor=isCurrentMonth?'color:#1E40AF;':'color:#475569;';
+            mContainer.innerHTML+=`<div style="${sectionBg} margin-top:24px;margin-bottom:8px;padding-top:6px;padding-bottom:6px;"><h3 style="font-size:14px;font-weight:bold;${titleColor} margin:0;">📊 1-2. ${monthLabel} 누계 실적 요약 (${mKey}${dateRangeStr})<span style="${badgeStyle}">${monthLabel}</span></h3></div><table class="report-table mb-6"><colgroup><col style="width:100px;"><col style="width:75px;"><col style="width:50px;"><col><col><col><col></colgroup><thead><tr><th class="col-cat">MD분류명</th><th>편성비중<br><span class="no-print text-[10px] font-normal text-slate-300">(계획비)</span></th><th>PGM</th><th>분/취 (원)</th><th>분/익 (원)</th><th>예상취급액 (원)</th><th>한계이익 (원)</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;});
+        }});
+    }
+
+    // ✅ [v1.0] Top3 뱃지 렌더링
+    function renderTop3() {
+        const container = document.getElementById('top3Container');
+        const listEl    = document.getElementById('top3List');
+        if (!container || !listEl) return;
+
+        // ── Step1: 동일 상품명 기준으로 합산 ──
+        const prodMap = {};
+        rawProductsListWeekly.forEach(p => {
+            const key = p.name;
+            if (!prodMap[key]) {
+                prodMap[key] = {
+                    name: p.name, cat: p.cat,
+                    profit: 0, rev: 0,
+                    targetProfit: 0, targetRev: 0,
+                    wMin: 0, count: 0
+                };
+            }
+            prodMap[key].profit       += p.profit;
+            prodMap[key].rev          += p.rev;
+            prodMap[key].targetProfit += (p.targetProfit || 0);
+            prodMap[key].targetRev    += (p.targetRev    || 0);
+            prodMap[key].wMin         += (p.wMin         || 0);
+            prodMap[key].count++;
+        });
+
+        // ── Step2: 조건 필터 + 분/익·분/취 재계산 ──
+        // 조건: 상품 단위 가중분 합 >= 30분 AND 분/익 달성율 >= 100%
+        const candidates = [];
+        Object.values(prodMap).forEach(p => {
+            if (p.wMin < 30) return;
+            const profitRate = p.targetProfit > 0 ? Math.round(p.profit / p.targetProfit * 100) : 0;
+            if (profitRate < 100) return;
+            const revRate  = p.targetRev > 0 ? Math.round(p.rev / p.targetRev * 100) : 0;
+            const avgProfit = p.wMin > 0 ? p.profit / p.wMin / 10000 : 0;  // 만원, 소수점1자리
+            const avgRev    = p.wMin > 0 ? p.rev    / p.wMin / 10000 : 0;  // 만원, 정수
+            candidates.push({ ...p, profitRate, revRate, avgProfit, avgRev });
+        });
+
+        // ── Step3: 정렬 (분/익달성율 내림차순 → 동률 시 분/취달성율) ──
+        candidates.sort((a, b) => b.profitRate - a.profitRate || b.revRate - a.revRate);
+
+        if (candidates.length === 0) { container.classList.add('hidden'); return; }
+
+        const medals   = ['🥇', '🥈', '🥉'];
+        const colors   = ['#FFD700', '#C0C0C0', '#CD7F32'];
+        const bgColors = ['#FFFBEB', '#F8FAFC', '#FFF7ED'];
+
+        listEl.innerHTML = '';
+        candidates.slice(0, 3).forEach((p, i) => {
+            const shortName   = p.name.replace(/\[.*?\]/g, '').trim();
+            const countLabel  = p.count > 1 ? ` (${p.count}회)` : '';
+            const avgProfStr  = p.avgProfit.toFixed(1);
+            const avgRevStr   = Math.round(p.avgRev).toLocaleString('ko-KR');
+            listEl.innerHTML += `
+                <div style="display:flex;align-items:center;gap:10px;background:${bgColors[i]};border:1.5px solid ${colors[i]};border-radius:10px;padding:8px 14px;min-width:220px;">
+                    <span style="font-size:22px;">${medals[i]}</span>
+                    <div>
+                        <div style="font-size:12px;font-weight:bold;color:#1E293B;">${shortName}${countLabel}</div>
+                        <div style="font-size:10px;color:#64748B;margin-top:3px;">
+                            분/익 <span style="color:${colors[i]};font-weight:bold;">${avgProfStr}만</span>
+                            <span style="color:#94A3B8;margin:0 3px;">|</span>
+                            (<span style="color:${colors[i]};font-weight:bold;">${p.profitRate}%</span>)
+                            &nbsp;&nbsp;
+                            분/취 <span style="font-weight:bold;color:#475569;">${avgRevStr}만</span>
+                            (<span style="color:#64748B;">${p.revRate}%</span>)
+                        </div>
+                    </div>
+                </div>`;
+        });
+        container.classList.remove('hidden');
+    }
+
+    function buildClaudePrompt(){
+        const sysPrompt=document.getElementById('sys_review_prompt').value.trim();const execPrompt=document.getElementById('sys_exec_prompt').value.trim();
+        const cmtData={'여행':document.getElementById('cmt_travel').value.trim(),'보험':document.getElementById('cmt_insure').value.trim(),'렌탈':document.getElementById('cmt_rental').value.trim(),'무형(기획형)':document.getElementById('cmt_intangible').value.trim(),'렌터카':document.getElementById('cmt_rentcar').value.trim()};
+        let reviewData="";
+        processedSummariesWeekly.forEach(s=>{const isRevOk=s.revAchieveRate>=100;const isProfOk=s.profitAchieveRate>=100;const prods=rawProductsListWeekly.filter(p=>p.cat===s.category);let conditionRule="";if(s.pgm>0&&s.category!=='팀(전체)'){if(s.wMin<=30){conditionRule=`가중분 30분 이하로 영향도가 낮음.`;}else if(isRevOk&&isProfOk){const top2=[...prods].sort((a,b)=>b.revRate-a.revRate).slice(0,2).map(p=>p.name).join(', ');conditionRule=`우수상품: [${top2}]`;}else{const sortedRev=[...prods].sort((a,b)=>b.revRate-a.revRate);conditionRule=`우수상품: [${sortedRev[0]?.name||''}], 부진상품: [${sortedRev[sortedRev.length-1]?.name||''}]`;}}const revMil=Math.round(s.avgRev/10000);const profMil=Math.round(s.avgProfit/10000);const line1Text=`[주간 실적 요약] 총 ${s.pgm}PGM, 분/취: ${formatNumber(revMil)}만원(${s.revAchieveRate}%), 분/익: ${formatNumber(profMil)}만원(${s.profitAchieveRate}%)`;const mdDir=s.category==='팀(전체)'?"팀 전체의 성과를 객관적으로 분석할 것":(cmtData[s.category]||"");reviewData+=`\n[Category: ${s.category}]\n- Line 1 Text: "${line1Text}"\n- Logic: ${conditionRule}\n- MD Direction: "${mdDir}"\n`;});
+        return `아래는 홈쇼핑 MD팀의 주간 실적 보고서 자동화 시스템에서 생성한 데이터입니다.\n두 가지 JSON을 하나의 응답으로 동시에 출력해주세요.\n\n========== [PART 1: 주간 리뷰 + Executive Summary] ==========\n${sysPrompt}\n\n${execPrompt}\n\n[Data]\n${reviewData}\n\n========== [출력 형식] ==========\n아래 JSON 하나만 출력할 것. 다른 텍스트 일절 금지.\n{\n"executive_summary": "• [주간 실적 요약] …\\n• [상품 리뷰] …\\n• [향후 계획] …",\n"reviews": [{"category": "…", "text": "Line1<br>Line2<br>Line3"}],\n"plans": [{"category": "여행", "schedule": "…", "shooting": "…", "meeting": "…"}]\n}`;
+    }
+
+
+    const CAT_STYLE={'여행':{bg:'#EFF6FF',border:'#93C5FD',text:'#1D4ED8'},'보험':{bg:'#FFF1F2',border:'#FCA5A5',text:'#B91C1C'},'렌탈':{bg:'#F0FDF4',border:'#6EE7B7',text:'#065F46'},'무형(기획형)':{bg:'#FAF5FF',border:'#D8B4FE',text:'#6B21A8'},'렌터카':{bg:'#FFFBEB',border:'#FCD34D',text:'#92400E'},'기타':{bg:'#F8FAFC',border:'#CBD5E1',text:'#475569'}};
+    const SHOOT_STYLE={bg:'#F1F5F9',border:'#94A3B8',text:'#334155'};const MEET_STYLE={bg:'#FDF4FF',border:'#E879F9',text:'#86198F'};const DAYS_KO=['일','월','화','수','목','금','토'];
+
+    function renderCalendar(){
+        const container=document.getElementById('calendarContainer');if(!container)return;if(!reportDates.thisS||!reportDates.thisE){container.innerHTML='';return;}
+        const days=[];for(let i=0;i<7;i++){const d=new Date(reportDates.thisS);d.setDate(d.getDate()+i);days.push(d);}
+        const fmtDate=d=>`${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+        const dayKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        const fmtCh=ch=>{const c=(ch||'').trim();if(!c||c==='전체')return '';if(c==='1')return 'CH1';return 'CH'+c.replace(/,/g,'·');};
+        const evtMap={};rawSchedRows.forEach(row=>{const dateStr=(row['방송일자']||'').trim();const name=(row['편성코드명']||'').trim();const rawCat=(row['MD분류']||'').trim();const time=(row['방송시간']||'').trim();const ch=fmtCh(row['채널']||'');if(!dateStr||!name)return;const cat=overrideCategory(rawCat,name);const key=dateStr.replace(/\//g,'-').slice(0,10);if(!evtMap[key])evtMap[key]=[];const existing=evtMap[key].find(e=>e.name===name&&e.time===time);const rawType=(row['유형']||row['방송유형']||row['판매형태']||'').trim();const stype=rawType.includes('정액')?'정액':rawType.includes('정률')?'정률':'';if(existing){existing.count=(existing.count||1)+1;}else evtMap[key].push({name,cat,time,ch,count:1,stype});});
+        const shootByDate={};const shootNoDate=[];Object.entries(fallbackShoot).forEach(([cat,items])=>{items.forEach(item=>{const shortName=item.name.replace(/\[.*?\]/g,'').trim();const req=item.reqText||'';if(item.shootDate){const k=dayKey(item.shootDate);if(!shootByDate[k])shootByDate[k]=[];shootByDate[k].push({name:shortName,cat,req});}else{shootNoDate.push({name:shortName,cat,req});}});});
+        const meetAll=Object.entries(fallbackMeet).flatMap(([cat,items])=>items.map(i=>({name:i.name.replace(/\[.*?\]/g,'').trim(),cat,req:i.reqText||''})));
+        const weekLabel=`📅 금주 (${fmtDate(days[0])} ~ ${fmtDate(days[6])})`;
+        let html=`<div style="margin-bottom:8px;"><div style="font-size:12px;font-weight:bold;color:#334155;margin-bottom:6px;padding:4px 8px;background:#F1F5F9;border-radius:4px;">${weekLabel}</div><table style="width:100%;border-collapse:collapse;table-layout:fixed;"><colgroup><col style="width:52px;">${days.map(()=>`<col style="width:${(100-52/10)}%;">`).join('')}</colgroup><thead><tr><th style="border:1px solid #E2E8F0;padding:4px 2px;text-align:center;font-size:10px;color:#94A3B8;background:#F8FAFC;"></th>`;
+        days.forEach(d=>{const dow=d.getDay();const color=dow===0?'#DC2626':dow===6?'#2563EB':'#374151';html+=`<th style="border:1px solid #E2E8F0;padding:4px 2px;text-align:center;font-size:11px;font-weight:bold;color:${color};background:#F8FAFC;">${DAYS_KO[dow]}<br><span style="font-size:10px;font-weight:normal;">${fmtDate(d)}</span></th>`;});
+        html+=`</tr></thead><tbody><tr><td style="border:1px solid #E2E8F0;padding:6px 4px;text-align:center;vertical-align:middle;background:#EFF6FF;font-size:11px;font-weight:bold;color:#1D4ED8;white-space:nowrap;min-width:52px;">📅<br>편성</td>`;
+        days.forEach(d=>{const key=dayKey(d);const evts=evtMap[key]||[];const dow=d.getDay();const cellBg=dow===0||dow===6?'#FAFAFA':'#FFFFFF';html+=`<td style="border:1px solid #E2E8F0;padding:3px;vertical-align:top;background:${cellBg};min-height:80px;">`;evts.forEach(ev=>{const st=CAT_STYLE[ev.cat]||CAT_STYLE['기타'];const shortName=ev.name.replace(/\[.*?\]/g,'').trim();const countTag=ev.count>1?`<span style="font-size:8px;background:#334155;color:#fff;border-radius:2px;padding:0 2px;margin-left:2px;">${ev.count}회</span>`:'';const typeTag=ev.stype==='정액'?`<span style="font-size:7px;background:#6366F1;color:#fff;border-radius:2px;padding:0 2px;margin-left:2px;">액</span>`:ev.stype==='정률'?`<span style="font-size:7px;background:#F59E0B;color:#fff;border-radius:2px;padding:0 2px;margin-left:2px;">률</span>`:'';const timeStr=ev.time?`<div style="font-size:8px;color:#64748B;margin-top:1px;">${ev.time}${ev.ch?` <span style="color:#6366F1;font-weight:bold;">${ev.ch}</span>`:''}</div>`:'';html+=`<div style="background:${st.bg};border:1px solid ${st.border};border-radius:3px;padding:2px 4px;margin-bottom:2px;line-height:1.3;"><div style="font-size:9px;color:${st.text};font-weight:bold;word-break:keep-all;">${shortName}${countTag}${typeTag}</div>${timeStr}</div>`;});html+=`</td>`;});html+=`</tr>`;
+        const hasShootInCell=days.some(d=>(shootByDate[dayKey(d)]||[]).length>0);const hasShootNoDate=shootNoDate.length>0;const shootRowspan=(hasShootInCell&&hasShootNoDate)?2:1;
+        if(hasShootInCell||hasShootNoDate){html+=`<tr><td rowspan="${shootRowspan}" style="border:1px solid #E2E8F0;padding:6px 4px;text-align:center;vertical-align:middle;background:#F1F5F9;font-size:11px;font-weight:bold;color:#475569;white-space:nowrap;min-width:52px;">📷<br>촬영</td>`;days.forEach(d=>{const key=dayKey(d);const items=shootByDate[key]||[];html+=`<td style="border:1px solid #E2E8F0;padding:3px;vertical-align:top;background:#FAFAFA;">`;items.forEach(ev=>{const st=CAT_STYLE[ev.cat]||SHOOT_STYLE;const safeReq=ev.req?ev.req.replace(/"/g,'&quot;').replace(/'/g,'&#39;'):'';const tooltipAttr=safeReq?`onmouseenter="showShootTooltip(event,'${safeReq}')" onmouseleave="hideShootTooltip()"` :'';html+=`<div ${tooltipAttr} style="background:${st.bg};border:1px solid ${st.border};border-radius:3px;padding:2px 4px;margin-bottom:2px;cursor:${safeReq?'pointer':'default'};"><div style="font-size:9px;color:${st.text};font-weight:bold;">📷 ${ev.name}</div></div>`;});html+=`</td>`;});html+=`</tr>`;if(hasShootNoDate){html+=`<tr><td colspan="8" style="border:1px solid #E2E8F0;border-top:none;padding:5px 6px;background:#F8FAFC;">`;shootNoDate.forEach(ev=>{const st=CAT_STYLE[ev.cat]||SHOOT_STYLE;const safeReq=ev.req?ev.req.replace(/"/g,'&quot;').replace(/'/g,'&#39;'):'';const tooltipAttr=safeReq?`onmouseenter="showShootTooltip(event,'${safeReq}')" onmouseleave="hideShootTooltip()"` :'';html+=`<span ${tooltipAttr} style="display:inline-block;background:${st.bg};border:1px solid ${st.border};color:${st.text};border-radius:4px;padding:2px 7px;margin:2px 2px;font-size:9px;font-weight:bold;cursor:${safeReq?'pointer':'default'};">📷 ${ev.name}</span>`;});html+=`</td></tr>`;}}
+        if(meetAll.length>0){html+=`<tr><td style="border:1px solid #E2E8F0;padding:6px 4px;text-align:center;vertical-align:middle;background:#FDF4FF;font-size:11px;font-weight:bold;color:#86198F;white-space:nowrap;min-width:52px;">🎬<br>미팅</td><td colspan="7" style="border:1px solid #E2E8F0;padding:5px 8px;background:#FDF4FF;">`;meetAll.forEach(ev=>{const st=CAT_STYLE[ev.cat]||MEET_STYLE;const safeReqM=ev.req?ev.req.replace(/"/g,'&quot;').replace(/'/g,'&#39;'):'';const tooltipM=safeReqM?`onmouseenter="showShootTooltip(event,'${safeReqM}')" onmouseleave="hideShootTooltip()"` :'';html+=`<span ${tooltipM} style="display:inline-block;background:${st.bg};border:1px solid ${st.border};color:${st.text};border-radius:4px;padding:2px 7px;margin:2px 2px;font-size:9px;font-weight:bold;cursor:${safeReqM?'pointer':'default'};">🎬 ${ev.name}</span>`;});html+=`</td></tr>`;}
+        html+=`</tbody></table></div>`;container.innerHTML=html;
+    }
+
+document.getElementById('masterAnalyzeBtn').addEventListener('click',async function(){
+        const engine=getActiveEngine();const apiKey=getActiveApiKey();
+        if(!engine)return showDebugConsole("AI 엔진을 먼저 선택해주세요!");
+        if(!apiKey)return showDebugConsole(`${engine==='claude'?'Claude':'Gemini'} API Key가 입력되지 않았습니다!`);
+        this.innerText="⏳ AI 분석 중...";this.disabled=true;
+        try{if(rawFiles.perf)await runAIReview(apiKey,engine);this.innerText="✅ 리포트 생성 완료";document.getElementById('exportBtnGroup').classList.remove('hidden');}catch(err){showDebugConsole(`최종 에러: ${err.message}`);this.innerText="🚀 AI 분석 시작";}finally{this.disabled=false;}
+    });
+
+    document.getElementById('mockAnalyzeBtn').addEventListener('click',async function(){
+        this.innerText="⏳ JS 처리 중...";this.disabled=true;
+        try{await delay(300);document.getElementById('exportBtnGroup').classList.remove('hidden');
+        if(processedSummariesWeekly.length>0){const prompt=buildClaudePrompt();_lastBuiltPrompt=prompt;const successMsg=document.getElementById('clipboardSuccessMsg');const fallback=document.getElementById('clipboardFallback');try{await navigator.clipboard.writeText(prompt);successMsg.classList.remove('hidden');fallback.classList.add('hidden');}catch(e){/* 로컬환경 clipboard 차단 — 수동복사 폼 표시 */successMsg.classList.add('hidden');fallback.classList.remove('hidden');document.getElementById('claudePromptTextarea').value=prompt;}document.getElementById('claudeAnswerInput').value='';document.getElementById('claudeGuideModal').classList.remove('hidden');}this.innerText="✅ JS완료 · AI프롬프트↗";}catch(err){showDebugConsole(`에러: ${err.message}`);this.innerText="NO! AI";}finally{this.disabled=false;}
+    });
+
+    async function fetchGeminiAPI(apiKey,promptText,retries=3){const url=`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;const payload={contents:[{parts:[{text:promptText}]}],generationConfig:{temperature:0.1,responseMimeType:"application/json"}};for(let i=0;i<retries;i++){let res;try{res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});}catch(e){if(i<retries-1){await delay(4000);continue;}throw new Error(`Gemini 네트워크 오류: ${e.message}`);}const responseText=await res.text();let data;try{data=JSON.parse(responseText);}catch(e){if(i<retries-1){await delay(4000);continue;}throw new Error("Gemini 서버 응답 파싱 실패");}if(!res.ok){if(data.error?.message?.includes("high demand")||res.status===503||res.status===429){if(i<retries-1){await delay(5000);continue;}}throw new Error(data.error?.message||`Gemini API 오류 (${res.status})`);}let cleanText=data.candidates[0].content.parts[0].text.replace(/```json/gi,'').replace(/```/g,'').trim();try{const match=cleanText.match(/\{[\s\S]*\}|\[[\s\S]*\]/);return JSON.parse(match?match[0]:cleanText);}catch(e){if(i<retries-1){await delay(3000);continue;}throw new Error("Gemini AI 파싱 실패");}}}
+
+    async function callAI(apiKey,engine,promptText){if(engine==='gemini')return await fetchGeminiAPI(apiKey,promptText);return await fetchClaudeAPI(apiKey,promptText);}
+
+    async function fetchClaudeAPI(apiKey,promptText,retries=3){const url="https://api.anthropic.com/v1/messages";const payload={model:"claude-sonnet-4-5",max_tokens:4096,messages:[{role:"user",content:promptText}]};const headers={"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"};for(let i=0;i<retries;i++){let res;try{res=await fetch(url,{method:'POST',headers,body:JSON.stringify(payload)});}catch(e){if(i<retries-1){await delay(4000);continue;}throw new Error(`네트워크 오류: ${e.message}`);}const responseText=await res.text();let data;try{data=JSON.parse(responseText);}catch(e){if(i<retries-1){await delay(4000);continue;}throw new Error("Claude 서버 응답 파싱 실패");}if(!res.ok){const errMsg=data?.error?.message||`API 오류 (${res.status})`;if(res.status===429||res.status===529){if(i<retries-1){await delay(6000);continue;}}throw new Error(errMsg);}let rawText=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');let cleanText=rawText.replace(/```json/gi,'').replace(/```/g,'').trim();try{const match=cleanText.match(/\{[\s\S]*\}|\[[\s\S]*\]/);return JSON.parse(match?match[0]:cleanText);}catch(e){if(i<retries-1){await delay(3000);continue;}throw new Error("AI JSON 파싱 실패: "+cleanText.slice(0,100));}}}
+
+    let _lastBuiltPrompt="";
+    async function reCopyPrompt(){try{const prompt=buildClaudePrompt();_lastBuiltPrompt=prompt;await navigator.clipboard.writeText(prompt);const btn=event.target;btn.innerText="✅ 복사 완료!";setTimeout(()=>btn.innerText="📋 프롬프트 재복사",2000);}catch(e){/* 로컬환경 clipboard 차단 무시 */const ta=document.getElementById('claudePromptTextarea');if(ta){ta.value=_lastBuiltPrompt;document.getElementById('clipboardSuccessMsg').classList.add('hidden');document.getElementById('clipboardFallback').classList.remove('hidden');}}}
+
+    function applyClaudeAnswer(){
+        const raw=document.getElementById('claudeAnswerInput').value.trim();if(!raw)return alert("Claude 답변을 붙여넣어 주세요.");
+        let parsed;try{const match=raw.match(/\{[\s\S]*\}/);parsed=JSON.parse(match?match[0]:raw);}catch(e){return alert("JSON 파싱 실패.\n\n오류: "+e.message);}
+        if(parsed.executive_summary){document.getElementById('execSummaryBox').innerHTML=parsed.executive_summary.replace(/<br>/g,'\n');}
+        if(Array.isArray(parsed.reviews)){const tbody=document.getElementById('tbodyReview');tbody.innerHTML='';
+        // ✅ [v6.0.1] FIXED_CATEGORIES 기준 렌더링 보장
+        const rMap={};parsed.reviews.forEach(item=>{if(item.category)rMap[item.category]=item;});
+        if(rMap["팀(전체)"]&&rMap["팀(전체)"].text){document.getElementById('execSummaryBox').innerHTML=String(rMap["팀(전체)"].text).replace(/<br>/g,'\n');}
+        FIXED_CATEGORIES.forEach(cat=>{const item=rMap[cat];const txt2=item?String(item.text||'없음.'):'없음.';const td=txt2.trim()==='없음.'?`<div style="text-align:left;color:#94a3b8;">없음.</div>`:txt2.replace(/<br>/g,'\n');tbody.innerHTML+=`<tr><td class="col-cat">${cat}</td><td contenteditable="true" spellcheck="false" class="ai-editable leading-relaxed whitespace-pre-wrap">${td}</td></tr>`;});}
+        document.getElementById('claudeGuideModal').classList.add('hidden');document.getElementById('claudeAnswerInput').value='';document.getElementById('exportBtnGroup').classList.remove('hidden');alert('✅ 보고서에 성공적으로 적용되었습니다!\n셀을 클릭하면 직접 수정도 가능합니다.');
+    }
+
+    async function runAIReview(apiKey,engine){
+        document.getElementById('tbodyReview').innerHTML='<tr><td colspan="2" class="text-center p-4 text-slate-500">데이터를 처리 중입니다...</td></tr>';
+        if(processedSummariesWeekly.length===0)return;
+        const cmtData={'여행':document.getElementById('cmt_travel').value.trim(),'보험':document.getElementById('cmt_insure').value.trim(),'렌탈':document.getElementById('cmt_rental').value.trim(),'무형(기획형)':document.getElementById('cmt_intangible').value.trim(),'렌터카':document.getElementById('cmt_rentcar').value.trim()};
+        let promptData="";
+        processedSummariesWeekly.forEach(s=>{const isRevOk=s.revAchieveRate>=100;const isProfOk=s.profitAchieveRate>=100;const prods=rawProductsListWeekly.filter(p=>p.cat===s.category);let conditionRule="";if(s.pgm>0&&s.category!=='팀(전체)'){if(s.wMin<=30){conditionRule=`가중분 30분 이하로 영향도가 낮음.`;}else{if(isRevOk&&isProfOk){const top2=[...prods].sort((a,b)=>b.revRate-a.revRate).slice(0,2).map(p=>p.name).join(', ');conditionRule=`우수상품: [${top2}]`;}else{const sortedRev=[...prods].sort((a,b)=>b.revRate-a.revRate);conditionRule=`우수상품: [${sortedRev[0]?sortedRev[0].name:""}], 부진상품: [${sortedRev[sortedRev.length-1]?sortedRev[sortedRev.length-1].name:""}]`;}}}const revMil=Math.round(s.avgRev/10000);const profMil=Math.round(s.avgProfit/10000);const line1Text=`[주간 실적 요약] 총 ${s.pgm}PGM, 분/취: ${formatNumber(revMil)}만원(${s.revAchieveRate}%), 분/익: ${formatNumber(profMil)}만원(${s.profitAchieveRate}%)`;let mdDir=s.category==='팀(전체)'?"팀 전체의 성과를 객관적으로 분석할 것":(cmtData[s.category]||"");promptData+=`\n[Category: ${s.category}]\n- Line 1 Text: "${line1Text}"\n- Logic: ${conditionRule}\n- MD Direction: "${mdDir}"\n`;});
+        const sysPrompt=document.getElementById('sys_review_prompt').value.trim();const execPrompt=document.getElementById('sys_exec_prompt').value.trim();const fullPrompt=`${sysPrompt}\n\n${execPrompt}\n\n[Data]\n${promptData}`;
+        const parsed=await callAI(apiKey,engine,fullPrompt);
+        let reviewsArray=parsed.reviews||parsed;if(!Array.isArray(reviewsArray))reviewsArray=[];
+        const tbody=document.getElementById('tbodyReview');tbody.innerHTML='';const execBox=document.getElementById('execSummaryBox');let execTextFound=false;
+        if(parsed.executive_summary){execBox.innerHTML=parsed.executive_summary.replace(/<br>/g,'\n');execTextFound=true;}
+        // ✅ [v6.0.1] FIXED_CATEGORIES 기준 렌더링 보장 — AI 응답 누락 방지
+        const reviewMap={};
+        reviewsArray.forEach(item=>{if(item.category)reviewMap[item.category]=item;});
+        if(reviewMap["팀(전체)"]){const tv=String(reviewMap["팀(전체)"].text||"");if(!execTextFound&&tv)execBox.innerHTML=tv.replace(/<br>/g,'\n');}
+        FIXED_CATEGORIES.forEach(category=>{
+            const item=reviewMap[category];
+            const textValue=item?String(item.text||"없음."):"없음.";
+            let txt=textValue.trim()==="없음."?`<div style="text-align:left;color:#94a3b8;">없음.</div>`:textValue.replace(/<br>/g,'\n');
+            tbody.innerHTML+=`<tr><td class="col-cat">${category}</td><td contenteditable="true" spellcheck="false" class="ai-editable leading-relaxed whitespace-pre-wrap">${txt}</td></tr>`;
+        });
+    }
+
+    // ✅ 로컬 버전 — JSONBin 비활성화
+    // ✅ 로컬 버전 — JSONBin 비활성화
+    const JSONBIN_KEY = '$2a$10$yoySp9rZx/vKQfrf6hURQOzYHZlAY5JFCxqYhb5Y45PAA/s2cMZy6';
+    let JSONBIN_ID = ''; // 로컬 버전 - JSONBin 자동 로드 비활성화
+
+    const JSONBIN_URL_BASE = 'https://api.jsonbin.io/v3/b';
+    const JSONBIN_HDR = { 'Content-Type': 'application/json', 'X-Master-Key': JSONBIN_KEY };
+
+    function collectReportState(){const reviewRows=[];const tbodyR=document.getElementById('tbodyReview');if(tbodyR){Array.from(tbodyR.rows).forEach(row=>{if(row.cells.length>=2){reviewRows.push({cat:row.cells[0].innerText.trim(),html:row.cells[1].innerHTML});}});}const weeklyRows=[];const tbodyW=document.getElementById('tbodySummaryWeekly');if(tbodyW){Array.from(tbodyW.rows).forEach(row=>{weeklyRows.push(Array.from(row.cells).map(c=>c.innerHTML));});}const trendData=(typeof weeklyTrendData!=='undefined'&&weeklyTrendData.length>0)?weeklyTrendData.map(w=>({label:w.label,schedPct:w.schedPct,avgRev:w.avgRev,avgProfit:w.avgProfit})):[];return{savedAt:new Date().toISOString(),reportTitle:document.getElementById('mainReportTitle')?.innerText||'',titleLastWeek:document.getElementById('titleLastWeek')?.innerText||'',titleThisWeek:document.getElementById('titleThisWeek')?.innerText||'',execSummary:document.getElementById('execSummaryBox')?.innerHTML||'',reviewRows,weeklyRows,mHtml:document.getElementById('monthlySummaryContainer')?.innerHTML||'',calHtml:document.getElementById('calendarContainer')?.innerHTML||'',trendData};}
+
+    async function saveToJsonBin(){const state=collectReportState();const payload=JSON.stringify(state);if(payload.length>90000){showDebugConsole(`⚠️ 데이터 크기: ${Math.round(payload.length/1024)}KB`);}try{let res;if(JSONBIN_ID){res=await fetch(`${JSONBIN_URL_BASE}/${JSONBIN_ID}`,{method:'PUT',headers:JSONBIN_HDR,body:payload});}else{res=await fetch(JSONBIN_URL_BASE,{method:'POST',headers:{...JSONBIN_HDR,'X-Bin-Name':'mhp_weekly_report','X-Bin-Private':'false'},body:payload});}if(!res.ok){const errText=await res.text();throw new Error(`HTTP ${res.status}: ${errText}`);}const data=await res.json();if(!JSONBIN_ID&&data.metadata?.id){JSONBIN_ID=data.metadata.id;localStorage.setItem('mhp_jsonbin_id',JSONBIN_ID);showDebugConsole(`✅ BIN ID 생성: ${JSONBIN_ID}`);}const d=new Date();const fmt=`${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;const el=document.getElementById('lastSavedInfo');if(el)el.textContent=`🌐 마지막 발행: ${fmt}`;showDebugConsole(`✅ 발행 완료 (${fmt})`);return true;}catch(e){showDebugConsole('❌ 발행 오류: '+e.message);return false;}}
+
+    async function loadFromJsonBin(){if(!JSONBIN_ID)return null;try{const res=await fetch(`${JSONBIN_URL_BASE}/${JSONBIN_ID}/latest`,{headers:{'X-Master-Key':JSONBIN_KEY}});if(!res.ok)return null;const data=await res.json();return data.record||null;}catch(e){showDebugConsole('로드 오류: '+e.message);return null;}}
+
+    async function applyReportState(state){if(!state||!state.savedAt)return;if(state.reportTitle)document.getElementById('mainReportTitle').innerText=state.reportTitle;if(state.titleLastWeek)document.getElementById('titleLastWeek').innerText=state.titleLastWeek;if(state.titleThisWeek)document.getElementById('titleThisWeek').innerText=state.titleThisWeek;if(state.execSummary)document.getElementById('execSummaryBox').innerHTML=state.execSummary;if(state.reviewRows?.length>0){const tbodyR=document.getElementById('tbodyReview');if(tbodyR){tbodyR.innerHTML='';state.reviewRows.forEach(r=>{tbodyR.innerHTML+=`<tr><td class="col-cat">${r.cat}</td><td contenteditable="true" spellcheck="false" class="ai-editable leading-relaxed whitespace-pre-wrap">${r.html}</td></tr>`;});}}if(state.weeklyRows?.length>0){const tbodyW=document.getElementById('tbodySummaryWeekly');if(tbodyW){tbodyW.innerHTML='';state.weeklyRows.forEach(cells=>{tbodyW.innerHTML+=`<tr>${cells.map((c,i)=>`<td class="${i===0?'col-cat':''}" style="text-align:${i===0?'center':i<=2?'center':'right'};">${c}</td>`).join('')}</tr>`;});}}if(state.mHtml){const mc=document.getElementById('monthlySummaryContainer');if(mc){mc.innerHTML=state.mHtml;const sk=document.getElementById('monthlySkeleton');if(sk)sk.remove();}}if(state.calHtml){const cc=document.getElementById('calendarContainer');if(cc)cc.innerHTML=state.calHtml;}if(state.trendData?.length>0){weeklyTrendData=state.trendData;const placeholder=document.getElementById('trendChartPlaceholder');const canvas=document.getElementById('trendChart');if(placeholder)placeholder.style.display='none';if(canvas)canvas.style.display='';if(typeof renderTrendChart==='function')renderTrendChart();}const d=new Date(state.savedAt);const fmt=`${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;const el=document.getElementById('lastSavedInfo');if(el)el.textContent=`🌐 마지막 발행: ${fmt}`;document.getElementById('exportBtnGroup').classList.remove('hidden');}
+
+    // 로컬 버전: 자동 로드 없음
+    (async () => { if (!JSONBIN_ID) return; })();
+
+    document.getElementById('publishBtn').addEventListener('click',async function(){this.innerText='⏳ 발행 중...';this.disabled=true;const ok=await saveToJsonBin();this.innerText=ok?'🌐 저장(발행)':'❌ 재시도';this.disabled=false;});
+    document.getElementById('printReportBtn').addEventListener('click',function(){window.print();});
+
+    const extractHeaders=(tableId)=>{const thead=document.querySelector(`#${tableId} thead tr`);if(!thead)return[];return Array.from(thead.cells).map(th=>{let clone=th.cloneNode(true);clone.querySelectorAll('.no-print').forEach(el=>el.remove());return clone.innerText.trim();});};
+
+    document.getElementById('exportExcelBtn').addEventListener('click',async function(){
+        try{
+            this.innerText="⏳ 엑셀 생성 중...";const workbook=new ExcelJS.Workbook();const sheet=workbook.addWorksheet('Weekly Report');
+            sheet.views=[{showGridLines:false}];sheet.pageSetup.fitToPage=true;sheet.pageSetup.fitToWidth=1;sheet.pageSetup.fitToHeight=0;sheet.pageSetup.orientation='portrait';sheet.pageSetup.margins={left:0.2,right:0.2,top:0.3,bottom:0.3,header:0.1,footer:0.1};
+            sheet.columns=[{width:16},{width:13},{width:10},{width:19},{width:19},{width:19},{width:19}];
+            const cGray='FF334155',cYellow='FFFEF3C7',cBlack='FF000000',cWhite='FFFFFFFF',cSky='FFE0F2FE',cLine='FFCBD5E1';const fn='맑은 고딕';
+            const bd=()=>({top:{style:'thin',color:{argb:cLine}},bottom:{style:'thin',color:{argb:cLine}},left:{style:'thin',color:{argb:cLine}},right:{style:'thin',color:{argb:cLine}}});
+            const hSt={font:{name:fn,size:10,bold:true,color:{argb:cWhite}},fill:{type:'pattern',pattern:'solid',fgColor:{argb:cGray}},alignment:{vertical:'middle',horizontal:'center',wrapText:true},border:bd()};
+            const cSt={font:{name:fn,size:10,bold:true,color:{argb:cBlack}},fill:{type:'pattern',pattern:'solid',fgColor:{argb:cSky}},alignment:{vertical:'middle',horizontal:'center',wrapText:true},border:bd()};
+            const dL={font:{name:fn,size:10},alignment:{vertical:'top',horizontal:'left',wrapText:true},border:bd()};
+            const dR={font:{name:fn,size:10},alignment:{vertical:'middle',horizontal:'right',wrapText:true},border:bd()};
+            const dC={font:{name:fn,size:10},alignment:{vertical:'middle',horizontal:'center',wrapText:true},border:bd()};
+            const eTSt={font:{name:fn,size:12,bold:true,color:{argb:cWhite}},fill:{type:'pattern',pattern:'solid',fgColor:{argb:cGray}},alignment:{vertical:'middle',horizontal:'left'}};
+            const eBSt={font:{name:fn,size:12,color:{argb:cBlack}},fill:{type:'pattern',pattern:'solid',fgColor:{argb:cYellow}},alignment:{vertical:'top',horizontal:'left',wrapText:true},border:bd()};
+            const sSt={font:{name:fn,size:13,bold:true,color:{argb:cBlack}}};const ssSt={font:{name:fn,size:11,bold:true}};
+            const mg=(r,s,e)=>{try{sheet.mergeCells(`${s}${r}:${e}${r}`);}catch(err){}};const rh=(r,h)=>{sheet.getRow(r).height=h;};
+            const captureToBase64=async(el)=>{if(!el||!window.html2canvas)return null;try{const canvas=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',logging:false,useCORS:true});return canvas.toDataURL('image/png').split(',')[1];}catch(e){return null;}};
+            let R=1;
+            sheet.getCell(`A${R}`).value=document.getElementById('mainReportTitle').innerText;sheet.getCell(`A${R}`).style={font:{name:fn,size:18,bold:true}};mg(R,'A','E');rh(R,30);
+            sheet.getCell(`F${R}`).value="Monty Hall Project:\nWeekly Report AI Agent";sheet.getCell(`F${R}`).style={font:{name:fn,size:12,bold:false,color:{argb:'FF475569'}},alignment:{vertical:'middle',horizontal:'right',wrapText:true}};try{sheet.mergeCells(`F${R}:G${R}`);}catch(e){}R++;
+            sheet.getCell(`A${R}`).value="(커머스사업본부 문화서비스팀)";sheet.getCell(`A${R}`).style={font:{name:fn,size:12,bold:true,color:{argb:'FF334155'}}};mg(R,'A','G');R+=2;
+            sheet.getCell(`A${R}`).value="💡 Weekly Executive Summary";sheet.getCell(`A${R}`).style=eTSt;mg(R,'A','G');R++;
+            const eText=(document.getElementById('execSummaryBox')?.innerText||'').trim();sheet.getCell(`A${R}`).value=eText;sheet.getCell(`A${R}`).style=eBSt;mg(R,'A','G');rh(R,Math.max(60,eText.split('\n').length*22));R+=2;
+            sheet.getCell(`A${R}`).value="📈 1. 실적 리뷰";sheet.getCell(`A${R}`).style=sSt;mg(R,'A','G');R++;
+            const chartWrap=document.getElementById('trendChartWrap');if(chartWrap&&!chartWrap.querySelector('#trendChartPlaceholder[style*="block"]')){this.innerText="⏳ 그래프 캡처 중...";const b64chart=await captureToBase64(chartWrap);if(b64chart){const imgId=workbook.addImage({base64:b64chart,extension:'png'});rh(R,53);rh(R+1,53);rh(R+2,53);rh(R+3,52);sheet.addImage(imgId,{tl:{col:0,row:R-1},br:{col:7,row:R+3},editAs:'oneCell'});R+=4;}this.innerText="⏳ 엑셀 생성 중...";}
+            sheet.getCell(`A${R}`).value="📊 1-1. 전주 실적 요약";sheet.getCell(`A${R}`).style=ssSt;mg(R,'A','G');R++;
+            const h1=extractHeaders('tableSummaryWeekly');h1.forEach((h,i)=>{const c=sheet.getCell(R,i+1);c.value=h;c.style=hSt;});R++;
+            const tbW=document.getElementById('tbodySummaryWeekly');
+            const cBlue='FF2563EB',cRed='FFEF4444';
+            const makeRichCell=(txt,isT)=>{const lines=(txt||'').trim().split('\n');const main=lines[0].trim();const sub=lines[1]?lines[1].trim():null;if(!sub)return main;const isPos=sub.startsWith('+')||(()=>{const m=sub.match(/(\d+)%/);return m&&parseInt(m[1])>=100;})();return{richText:[{text:main,font:{name:fn,size:10,bold:isT,color:{argb:cBlack}}},{text:'\n'+sub,font:{name:fn,size:9,bold:true,color:{argb:isPos?cBlue:cRed}}}]};};
+            const applyRowStyle=(rowNum,cells,isT)=>{const bg={type:'pattern',pattern:'solid',fgColor:{argb:isT?cYellow:cWhite}};Array.from(cells).forEach((cell,i)=>{const ec=sheet.getCell(rowNum,i+1);const raw=cell.innerText.trim();if(i===0){ec.value=raw;ec.style=cSt;}else if(i===1||i===2){ec.value=makeRichCell(raw,isT);ec.style={...dC,font:{name:fn,size:10,bold:isT},fill:bg};}else{ec.value=makeRichCell(raw,isT);ec.style={...dR,font:{name:fn,size:10,bold:isT},fill:bg};}});sheet.getRow(rowNum).height=32;};
+            if(tbW)Array.from(tbW.rows).forEach(row=>{if(!row.cells||row.cells.length<7)return;const isT=row.cells[0].innerText.includes('전체');applyRowStyle(R,row.cells,isT);R++;});R++;
+            const mCont=document.getElementById('monthlySummaryContainer');if(mCont){const children=Array.from(mCont.children);let ci=0;while(ci<children.length){const child=children[ci];const h3=child.tagName==='DIV'?child.querySelector('h3'):(child.tagName==='H3'?child:null);if(h3){const h3c=h3.cloneNode(true);h3c.querySelectorAll('span').forEach(s=>s.remove());const h3t=h3c.innerText.replace(/📊\s*/g,'').replace(/\s+/g,' ').trim();sheet.getCell(`A${R}`).value=h3t;sheet.getCell(`A${R}`).style=ssSt;mg(R,'A','G');R++;const nextChild=children[ci+1];const tbl=nextChild&&nextChild.tagName==='TABLE'?nextChild:null;if(tbl){h1.forEach((h,j)=>{const c=sheet.getCell(R,j+1);c.value=h;c.style=hSt;});R++;Array.from(tbl.tBodies[0]?.rows||[]).forEach(row=>{if(!row.cells||row.cells.length<7)return;const isT=row.cells[0].innerText.includes('전체');applyRowStyle(R,row.cells,isT);R++;});R++;ci+=2;continue;}}ci++;}}
+            sheet.getCell(`A${R}`).value="💡 1-3. 카테고리별 주간 리뷰";sheet.getCell(`A${R}`).style=ssSt;mg(R,'A','G');R++;
+            sheet.getCell(`A${R}`).value="카테고리";sheet.getCell(`A${R}`).style=hSt;sheet.getCell(`B${R}`).value="AI 주간 리뷰 내용";sheet.getCell(`B${R}`).style=hSt;mg(R,'B','G');R++;
+            // ✅ [v6.0.2] FIXED_CATEGORIES 기준으로 tbodyReview DOM 직접 참조 — 누락 방지
+            const tbR=document.getElementById('tbodyReview');
+            const reviewDomMap={};
+            if(tbR){Array.from(tbR.rows).forEach(row=>{if(!row.cells||row.cells.length<2)return;const cat=row.cells[0].innerText.trim();if(cat)reviewDomMap[cat]=row.cells[1].innerText.trim();});}
+            FIXED_CATEGORIES.forEach(cat=>{
+                const txt=(reviewDomMap[cat]||'없음.').trim();
+                // ✅ [v1.0] 초기 안내 텍스트만 제외 (특정 단어 필터 제거)
+                if(txt.includes('자동 생성됩니다'))return;
+                sheet.getCell(`A${R}`).value=cat;sheet.getCell(`A${R}`).style=cSt;
+                sheet.getCell(`B${R}`).value=txt;sheet.getCell(`B${R}`).style=dL;
+                mg(R,'B','G');
+                const lineCount=txt.split('\n').filter(l=>l.trim()).length;
+                rh(R,Math.max(40,lineCount*20+16));R++;
+            });R++;
+            sheet.getCell(`A${R}`).value="📅 2. 금주 계획";sheet.getCell(`A${R}`).style=sSt;mg(R,'A','G');R++;
+            const calWrap=document.getElementById('calendarContainer');if(calWrap&&calWrap.children.length>0&&!calWrap.innerHTML.includes('자동 표시')){this.innerText="⏳ 달력 캡처 중...";const b64cal=await captureToBase64(calWrap);if(b64cal){const imgId2=workbook.addImage({base64:b64cal,extension:'png'});rh(R,60);rh(R+1,60);rh(R+2,60);rh(R+3,60);rh(R+4,55);sheet.addImage(imgId2,{tl:{col:0,row:R-1},br:{col:7,row:R+4},editAs:'oneCell'});R+=5;}this.innerText="⏳ 엑셀 생성 중...";}
+            // ✅ [v1.0] 금주계획 텍스트 표 제거 (달력 이미지로 대체)
+            const buffer=await workbook.xlsx.writeBuffer();const blob2=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});saveAs(blob2,`Weekly_Report_${new Date().toISOString().slice(0,10)}.xlsx`);this.innerText="📥 엑셀 다운로드";
+        }catch(err){showDebugConsole("엑셀 Export 중 오류: "+err.message);this.innerText="📥 엑셀 다운로드";}
+    });
+
+    document.getElementById('sendEmailBtn').addEventListener('click',async function(){
+        const to=document.getElementById('mh_email_to').value.trim();const cc=document.getElementById('mh_email_cc').value.trim();let subject=document.getElementById('mh_email_subject').value.trim();
+        if(!subject){const title=document.getElementById('mainReportTitle').innerText;subject=`[문화서비스팀] ${title}`;}
+        const bodyHtml=document.getElementById('mh_email_body').innerHTML;
+        try{const blob=new Blob([bodyHtml],{type:'text/html'});const plainText=document.getElementById('mh_email_body').innerText;const blobPlain=new Blob([plainText],{type:'text/plain'});await navigator.clipboard.write([new ClipboardItem({'text/html':blob,'text/plain':blobPlain})]).catch(async()=>{await navigator.clipboard.writeText(plainText).catch(()=>{});});}catch(e){/* clipboard 차단 환경 무시 */}
+        const mailtoLink=`mailto:${to}?cc=${cc}&subject=${encodeURIComponent(subject)}`;const a=document.createElement('a');a.href=mailtoLink;document.body.appendChild(a);a.click();document.body.removeChild(a);
+        alert('✅ 본문이 클립보드에 복사되었습니다!\n\n새 메일 창이 열리면 본문에 [Ctrl+V]를 눌러 붙여넣기 해주세요.');
+    });
+</script>
+</body>
+</html>
